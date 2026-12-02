@@ -1,0 +1,58 @@
+name: Prova real MLT - render MP4 Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mlt-render-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mlt-smoke-render:
+    name: MLT/Shotcut runtime - exportar 2 segundos
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar runtime Windows oficial do Shotcut (MLT + codecs)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-win64-26.11.15.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP/shotcut-win64.zip"
+          $expected = "d704c12a8ce6d1fbe1a13155578ee5cf36b749a26503500cce38d8e68f900b0d"
+          $hash = (Get-FileHash -LiteralPath "$env:RUNNER_TEMP/shotcut-win64.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $expected) { throw "SHA256 incorreta: $hash" }
+          Write-Host "Pacote oficial verificado por SHA256: $hash"
+      - name: Extrair runtime e localizar melt.exe
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP/shotcut-win64.zip" -DestinationPath "$env:RUNNER_TEMP/shotcut" -Force
+          $melt = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/shotcut" -Filter melt.exe -Recurse -File | Select-Object -First 1
+          if (-not $melt) { throw "Runtime melt.exe ausente do pacote oficial" }
+          Write-Host "MLT encontrado: $($melt.FullName)"
+          $melt.FullName | Set-Content "$env:RUNNER_TEMP/melt-path.txt"
+      - name: Renderizar MP4 de demonstração via MLT
+        shell: pwsh
+        run: |
+          $exe = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE/out" | Out-Null
+          $video = (Join-Path $env:GITHUB_WORKSPACE "out/automake-mlt-poc.mp4").Replace("\", "/")
+          Push-Location (Split-Path -Parent $exe)
+          try {
+            & $exe -profile atsc_720p_30 color:red out=59 -consumer "avformat:$video" vcodec=libx264 an=1 real_time=-1
+            if ($LASTEXITCODE -ne 0) { throw "melt.exe falhou com codigo $LASTEXITCODE" }
+          } finally { Pop-Location }
+          if (-not (Test-Path -LiteralPath "$env:GITHUB_WORKSPACE/out/automake-mlt-poc.mp4")) { throw "MP4 nao foi criado" }
+          $bytes = (Get-Item -LiteralPath "$env:GITHUB_WORKSPACE/out/automake-mlt-poc.mp4").Length
+          if ($bytes -lt 3000) { throw "MP4 pequeno demais: $bytes bytes" }
+          Write-Host "MLT produziu arquivo MP4 ($bytes bytes). Validacao de audio, faixas e duracao vem depois."
+      - name: Publicar video de teste (sem redistribuir Shotcut)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMake-MLT-primeiro-MP4
+          path: out/automake-mlt-poc.mp4
+          retention-days: 7
+          if-no-files-found: error
