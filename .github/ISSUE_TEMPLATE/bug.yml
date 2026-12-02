@@ -1,0 +1,31 @@
+name: "🐛 Bug AutoMake"
+description: Reportar problema reproduzível no editor.
+title: "[Bug] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Sem tokens ou dados pessoais. Envie o menor exemplo possível."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Do início até o erro.
+      placeholder: "1. Importei JSON... 2. Abri timeline... 3. Exporte..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Resultado esperado e observado
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Ambiente
+      placeholder: "Windows 11; Ryzen/Radeon; versão/commit AutoMake"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs e evidência (sem dados privados)

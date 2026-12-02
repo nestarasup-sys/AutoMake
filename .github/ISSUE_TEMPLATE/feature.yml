@@ -1,0 +1,32 @@
+name: "🧩 Funcionalidade AutoMake"
+description: Solicitar uma função com critério objetivo de aceite.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Resultado que o usuário precisa
+      placeholder: "Hoje não consigo... Quero..."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite verificáveis
+      placeholder: "Dado projeto X, quando fizer Y, preciso ver Z"
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioridade para a primeira versão
+      options:
+        - P0 - impede o editor de ser utilizável
+        - P1 - essencial para beta
+        - P2 - melhoria depois do MVP
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Como testar no Windows
