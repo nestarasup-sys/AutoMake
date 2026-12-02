@@ -7,9 +7,9 @@
 - [x] Protótipo de interface C++/Qt/QML
 - [x] Testes unitários do importador
 - [x] Workflow GitHub Actions (execução no GitHub a verificar)
-- [ ] Compilação do aplicativo no Windows 11 com Qt 6 e MSVC
-- [ ] Spike libopenshot para reprodução, seek, faixas, áudio e exportação MP4
-- [ ] Benchmark MLT como alternativa ao libopenshot
+- [x] Compilação e smoke test de Qt/MSVC no CI Windows (teste manual no PC ainda pendente)
+- [ ] Spike MLT para reprodução, seek, faixas, áudio e exportação MP4
+- [ ] Benchmark libopenshot como concorrente/alternativa ao MLT
 - [ ] Timeline editável: seleção, arrastar, aparar, desfazer/refazer
 - [ ] Salvamento confiável, autosave e recuperação
 - [ ] Catálogo de mídias SQLite, miniaturas, proxies e relink
@@ -34,7 +34,7 @@ A integração com libopenshot/MLT só será declarada concluída após os teste
 - [x] Ferramenta CLI para reconectar arquivos ausentes sem deslocar clipes
 - [x] Quatro testes para relink e segurança, totalizando 13 testes locais
 - [ ] Integrar o relink ao painel de mídias da interface Qt
-- [ ] Validar o build Windows da interface em GitHub Actions
+- [x] Validar build e smoke test headless do Qt no GitHub Actions Windows
 
 ## Reaproveitamento de bibliotecas existentes
 
@@ -45,3 +45,12 @@ A integração com libopenshot/MLT só será declarada concluída após os teste
 - [ ] Compilar dependências completas e integrar primeiro motor com `VideoEngineAdapter`
 - [ ] Testar vídeo, seek, transições e export MP4 em Windows
 - [ ] Criar integração opcional de gráficos com Manim e narração Windows SAPI
+
+## Biblioteca e sucessão (02/12/2026)
+
+- [x] Criar `AGENTS.md` e `handoff/CONTEXTO_SUCESSAO.md` com prompt para próximo chat
+- [x] Pesquisar e fixar 22 repositórios com SHAs em `deps/dependencies.lock.json`
+- [x] Criar gerenciador de download seguro e testes do catálogo
+- [x] Criar CI que baixa grupos de fontes e gera ZIPs temporários
+- [ ] Confirmar sucesso de todos os grupos no GitHub Actions e registrar artefatos
+- [ ] Integrar com MLT e validar vídeo/audio/render reais
