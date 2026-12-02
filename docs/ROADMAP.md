@@ -52,5 +52,6 @@ A integração com libopenshot/MLT só será declarada concluída após os teste
 - [x] Pesquisar e fixar 22 repositórios com SHAs em `deps/dependencies.lock.json`
 - [x] Criar gerenciador de download seguro e testes do catálogo
 - [x] Criar CI que baixa grupos de fontes e gera ZIPs temporários
-- [ ] Confirmar sucesso de todos os grupos no GitHub Actions e registrar artefatos
-- [ ] Integrar com MLT e validar vídeo/audio/render reais
+- [x] Confirmar sucesso de todos os grupos no GitHub Actions: 21 fontes, quatro pacotes por 7 dias
+- [x] Testar motor MLT externo no Windows: MP4 básico + composição de 2 faixas e áudio
+- [ ] Integrar motor MLT ao aplicativo AutoMake e validar preview/export reais
