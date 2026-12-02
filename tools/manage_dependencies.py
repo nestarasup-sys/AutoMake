@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import shutil
 import subprocess
 import tempfile
@@ -87,6 +88,17 @@ def _git(args, timeout=900):
     return proc.stdout.strip()
 
 
+def _remove_readonly(func, name, error):
+    """Git para Windows pode marcar arquivos de pack como read-only."""
+    os.chmod(name, stat.S_IWRITE)
+    func(name)
+
+
+def _remove_tree(path):
+    if path.exists():
+        shutil.rmtree(path, onerror=_remove_readonly)
+
+
 def download_source(entry, destination, strip_git=False):
     """Busca uma SHA imutável em GitHub; mantém externos fora da árvore versionada."""
     root = Path(destination).resolve()
@@ -124,12 +136,12 @@ def download_source(entry, destination, strip_git=False):
             json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         if strip_git:
-            shutil.rmtree(staging / ".git")
+            _remove_tree(staging / ".git")
         staging.rename(target)
         return info
     finally:
         if staging.exists():
-            shutil.rmtree(staging)
+            _remove_tree(staging)
 
 
 def main(argv=None):
