@@ -65,3 +65,12 @@ A integração com libopenshot/MLT só será declarada concluída após os teste
 - [ ] Visualização ao vivo e seeking em quadros com o motor real
 - [ ] Arrastar, soltar e editar com mouse diretamente na timeline
 - [ ] Exportar textos, gráficos e animações 2D/3D conforme roteiro
+
+## Fechamento CI da correção FPS — 02/12/2026
+
+A última revisão da branch `main` inclui `ProjectController.frameStep`: os botões de deslocar/aparar **1 segundo** agora usam a taxa racional de frames do projeto (24/30/60 etc.) e não mais 30 quadros fixos. Foram verificados dois workflows Windows na mesma revisão:
+
+- [QT Windows 46837970975](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837970975) — compilação MSVC/Qt6, smoke de abertura QML e pacote portátil `AutoMake-Windows-prototipo` **aprovados**, artefato temporário até 16/12/2026.
+- [Exportação MLT 46837971066](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837971066) — C++/Qt, teste edição/undo/redo/reabertura e export MP4 com vídeo/áudio **aprovados**, artefato temporário até 09/12/2026.
+
+O próximo desenvolvimento é a [issue #5 — preview/seek por frames](https://github.com/nestarasup-sys/AutoMake/issues/5), seguida de arrastar-e-soltar na timeline e renderização de gráficos/textos/3D. O backend permanece dependente do `melt.exe` externo escolhido pelo usuário e não foi testado na GPU AMD física.
