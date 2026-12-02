@@ -68,6 +68,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/create_mlt_integration_project.py --destination out/project.automake.json --background out/red.mp4 --overlay out/blue.mp4 --audio out/fixture/narration-tone.wav
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Testar edição com undo/redo e persistência do JSON no executável C++
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
+          python tools/run_gui_program.py --timeout 30 $exe --edit-smoke $project overlay -5
+          if ($LASTEXITCODE -ne 0) { throw "Falha edição/undo/redo: $LASTEXITCODE" }
+          $saved = Get-Content -LiteralPath $project -Raw | ConvertFrom-Json
+          $clip = $saved.clips | Where-Object { $_.id -eq "overlay" } | Select-Object -First 1
+          if ($clip.timelineStartFrame -ne 25) { throw "Edição não persistiu o quadro 25" }
       - name: Executar exportação pelo próprio AutoMake C++/Qt
         shell: pwsh
         env:
