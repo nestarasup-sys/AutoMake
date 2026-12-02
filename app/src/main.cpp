@@ -117,18 +117,43 @@ int main(int argc, char **argv) {
         const QString id = args.at(relinkCli+2);
         const QString chosen = args.at(relinkCli+3);
         const auto initial = editor.clips();
-        if (editor.relinkClip(id, chosen + ".wrong")) return 63;
+        const auto initialWarnings = editor.warnings();
+        QString assetId;
+        for (const auto &value : initial) {
+            const auto clip = value.toMap();
+            if (clip.value("id").toString() == id && clip.value("status").toString() == "missing")
+                assetId = clip.value("assetId").toString();
+        }
+        if (assetId.isEmpty()) return 67;
+        if (editor.relinkClip(id, chosen + ".wrong") || editor.clips() != initial
+            || editor.warnings() != initialWarnings) return 63;
         if (!editor.relinkClip(id, chosen)) { qCritical() << editor.error(); return 64; }
-        if (!editor.undoEdit() || editor.clips() != initial || !editor.redoEdit()) return 65;
+        const auto linked = editor.clips();
+        const auto linkedWarnings = editor.warnings();
+        if (linked.size() != initial.size()) return 68;
+        int missingCount = 0;
+        for (qsizetype i = 0; i < initial.size(); ++i) {
+            auto before = initial.at(i).toMap();
+            auto after = linked.at(i).toMap();
+            if (before.value("assetId").toString() == assetId) {
+                if (after.value("status").toString() != "ready"
+                    || after.value("resolvedPath").toString().isEmpty()) return 68;
+                before.remove("status"); before.remove("resolvedPath");
+                after.remove("status"); after.remove("resolvedPath");
+            } else if (after.value("status").toString() == "missing") {
+                ++missingCount;
+            }
+            if (before != after) return 68;
+        }
+        if (linkedWarnings.size() != missingCount) return 68;
+        if (!editor.undoEdit() || editor.clips() != initial || editor.warnings() != initialWarnings
+            || !editor.redoEdit() || editor.clips() != linked || editor.warnings() != linkedWarnings)
+            return 65;
         ProjectController loaded;
         if (!loaded.openProject(args.at(relinkCli+1))) return 66;
-        for (const auto &value : loaded.clips()) {
-            const auto clip = value.toMap();
-            if (clip.value("id").toString() == id && clip.value("status").toString() == "ready") {
-                qInfo() << "Relink salvo e reaberto:" << id; return 0;
-            }
-        }
-        return 67;
+        if (loaded.clips() != linked || loaded.warnings() != linkedWarnings) return 67;
+        qInfo() << "Relink salvo e reaberto, sem alterar timeline:" << id;
+        return 0;
     }
     const int moveCli = args.indexOf("--move-trim-smoke");
     if (moveCli != -1) {
