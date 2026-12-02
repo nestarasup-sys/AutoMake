@@ -15,5 +15,13 @@ qt_add_executable(AutoMake
 )
 qt_add_qml_module(AutoMake URI AutoMake VERSION 1.0 QML_FILES qml/Main.qml qml/TimelinePanel.qml)
 target_link_libraries(AutoMake PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
+# Qt Test is linked only in CI builds, not the distributed application.
+option(AUTOMAKE_GUI_TESTS "Enable automated Qt Quick pointer tests" OFF)
+if(AUTOMAKE_GUI_TESTS)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+    target_sources(AutoMake PRIVATE src/TimelineUiSmoke.cpp src/TimelineUiSmoke.h)
+    target_compile_definitions(AutoMake PRIVATE AUTOMAKE_GUI_TESTS)
+    target_link_libraries(AutoMake PRIVATE Qt6::Test)
+endif()
 set_target_properties(AutoMake PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE FALSE)
 install(TARGETS AutoMake RUNTIME DESTINATION bin)

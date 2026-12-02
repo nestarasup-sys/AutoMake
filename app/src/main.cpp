@@ -10,6 +10,10 @@
 #include "FramePreviewAdapter.h"
 #include "PreviewProxyService.h"
 #include "PlaybackSmoke.h"
+#ifdef AUTOMAKE_GUI_TESTS
+#include "TimelineUiSmoke.h"
+#include <QTemporaryDir>
+#endif
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -303,6 +307,11 @@ int main(int argc, char **argv) {
 
     ProjectController project;
     PreviewProxyService proxyPreview;
+#ifdef AUTOMAKE_GUI_TESTS
+    QTemporaryDir timelineFixture;
+    const bool timelineUiTest = args.contains("--timeline-ui-smoke");
+    if (timelineUiTest && (!timelineFixture.isValid() || !prepareTimelineUiFixture(project, timelineFixture.path()))) return 120;
+#endif
     QObject::connect(&project, &ProjectController::projectChanged, &proxyPreview, &PreviewProxyService::invalidate);
     QObject::connect(&project, &ProjectController::projectChanged, &framePreview, &FramePreviewAdapter::invalidate);
     QQmlApplicationEngine engine;
@@ -312,6 +321,9 @@ int main(int argc, char **argv) {
     engine.rootContext()->setContextProperty("proxyPreview", &proxyPreview);
     engine.loadFromModule("AutoMake", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
+#ifdef AUTOMAKE_GUI_TESTS
+    if (timelineUiTest) return timelineUiSmoke(project, engine.rootObjects().first());
+#endif
     if (args.contains("--smoke-test")) {
         QTimer::singleShot(1500, &app, &QCoreApplication::quit);
     }
