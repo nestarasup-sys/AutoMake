@@ -1,0 +1,45 @@
+name: Inventário do runtime Windows (sem redistribuição)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'deps/runtime-windows.lock.json'
+      - 'tools/audit_runtime_archive.py'
+      - 'tests/test_runtime_inventory.py'
+      - '.github/workflows/runtime-inventory.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deps/runtime-windows.lock.json'
+      - 'tools/audit_runtime_archive.py'
+      - '.github/workflows/runtime-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Testar inventário sem executar ou extrair binários
+        run: python -m unittest discover -s tests -p test_runtime_inventory.py -v
+      - name: Obter ZIP upstream fixado e produzir somente relatório JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="$(python -c 'import json; print(json.load(open("deps/runtime-windows.lock.json"))["url"])')"
+          case "$url" in
+            https://github.com/mltframework/shotcut/releases/download/*/shotcut-win64-*.zip) ;;
+            *) echo "URL inesperada"; exit 1 ;;
+          esac
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 300 --retry 2 "$url" -o "$RUNNER_TEMP/runtime.zip"
+          python tools/audit_runtime_archive.py --archive "$RUNNER_TEMP/runtime.zip" --lock deps/runtime-windows.lock.json --report runtime-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoMake-runtime-inventory-report-only
+          path: runtime-inventory.json
+          if-no-files-found: error
+          retention-days: 14
