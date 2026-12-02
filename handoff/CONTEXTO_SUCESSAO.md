@@ -2,6 +2,18 @@
 
 **Objetivo deste arquivo:** permitir que outro chat/agente retome o desenvolvimento imediatamente, sem depender do histórico da conversa. É a fonte de continuidade; consulte também o código e o CI, que têm precedência sobre afirmações históricas. **Atualizado em 02/12/2026.**
 
+## CONTEXTO ATUAL VALIDADO — 02/12/2026 (ler primeiro)
+
+- **Auditoria de 47 arquivos anteriores** e mapa de riscos em [docs/AUDITORIA-INTEGRAL-2026-12-02.md](../docs/AUDITORIA-INTEGRAL-2026-12-02.md).
+- **Quadros de preview gerados pelo próprio AutoMake + MLT** aprovados no [CI 46839275588](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839275588). `FramePreviewAdapter` produz PNG por quadro, `TimelinePanel.qml` exibe faixas, zoom, cursor e arrasto horizontal. **Não é playback contínuo; arrasto não foi validado manualmente.**
+- **QText + título com propriedade fade-in** implementados, renderização de título visível validada no [CI 46839867684](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839867684). Falta verificar a curva de fade com precisão.
+- **Narração automática do JSON** em Python e C++ sem duplicar voz explícita. CI importou `examples/peixes-desaparecidos.json`, conferiu 4 clipes, 3 avisos de mídia ausente e exportou MP4 com título: [CI 46840469465](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465).
+- **47 testes Python aprovados** com `jsonschema==4.26.0` (MIT, somente dev/CI), Linux/Windows e Python 3.11/3.13: [CI 46840707890](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840707890).
+- Código permanece desktop Windows, Qt6/C++20, motor MLT externo sob licença original, offline, com 21 fontes comunitárias verificadas no catálogo anterior.
+- **Próxima ação recomendada:** playback contínuo com áudio e cache de frames; teste manual da timeline arrastável; shapes, gráficos/infográficos 2D, legendas temporizadas e export equivalente; auditoria das licenças de distribuição.
+
+**Trate o restante deste documento como histórico cronológico; o código e o último CI têm prioridade.**
+
 ## ATUALIZAÇÃO DE SUCESSÃO MAIS RECENTE — TIMELINE BÁSICA APROVADA
 
 **EDIÇÃO BÁSICA CONFIRMADA EM CI WINDOWS:** [execução 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603) passou. `AutoMake.exe --edit-smoke` moveu o clipe "overlay" de frame 30 para 25, desfez, refez, reabriu o projeto e comprovou o valor persistido; na mesma execução, `--render-project` exportou MP4 com **90 quadros, 3,008 segundos e vídeo+áudio**. Também passou o smoke de UI e empacotamento da [execução Qt 46837305710](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837305710).
