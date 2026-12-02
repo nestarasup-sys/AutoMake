@@ -7,10 +7,14 @@ on:
       - 'app/**'
       - 'tools/create_mlt_integration_project.py'
       - 'tools/run_gui_program.py'
+      - 'tools/generate_documentary_demo.py'
+      - 'tools/verify_documentary_export.py'
       - '.github/workflows/mlt-app-integration.yml'
   pull_request:
     paths:
       - 'app/**'
+      - 'tools/generate_documentary_demo.py'
+      - 'tools/verify_documentary_export.py'
       - '.github/workflows/mlt-app-integration.yml'
   workflow_dispatch:
 
@@ -122,6 +126,42 @@ jobs:
           Copy-Item out/project.automake.json out/move-trim-test.json
           python tools/run_gui_program.py --timeout 30 $exe --move-trim-smoke "$env:GITHUB_WORKSPACE/out/move-trim-test.json" overlay
           if ($LASTEXITCODE -ne 0) { throw "Edição multifaixa falhou: $LASTEXITCODE" }
+      - name: Reconectar todas as mídias ausentes e exportar projeto reaberto
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
+          $root = Join-Path $env:GITHUB_WORKSPACE "out/relink-demo"
+          python tools/generate_documentary_demo.py --output "$root/demo" --fps 30 --seconds 6
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar demo" }
+          New-Item -ItemType Directory -Path "$root/empty" -Force | Out-Null
+          python tools/run_gui_program.py --timeout 30 $exe --import-smoke "$root/demo/automake-script.json" "$root/empty" "$root/project"
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao importar com mídias ausentes" }
+          $project = Join-Path $root "project/project.automake.json"
+          $initial = Get-Content -Raw -LiteralPath $project | ConvertFrom-Json
+          $missing = @($initial.clips | Where-Object { $_.status -eq "missing" })
+          if ($missing.Count -ne 7 -or $initial.warnings.Count -ne 7 -or $initial.clips.Count -ne 13) { throw "Fixture não contém 7 mídias ausentes" }
+          foreach ($clip in $missing) {
+            $asset = $initial.assets | Where-Object { $_.id -eq $clip.assetId }
+            $file = Join-Path "$root/demo/media" $asset.fileName
+            python tools/run_gui_program.py --timeout 30 $exe --relink-smoke $project $clip.id $file
+            if ($LASTEXITCODE -ne 0) { throw "Falha no relink de $($clip.id): $LASTEXITCODE" }
+          }
+          $final = Get-Content -Raw -LiteralPath $project | ConvertFrom-Json
+          if ($final.warnings.Count -ne 0 -or $final.clips.Count -ne 13 -or
+              @($final.clips | Where-Object { $_.status -eq "missing" }).Count -ne 0) { throw "Relink incompleto" }
+          foreach ($asset in $final.assets) {
+            if ($asset.status -ne "found" -or -not (Test-Path -LiteralPath $asset.resolvedPath -PathType Leaf)) { throw "Ativo não reconectado: $($asset.id)" }
+          }
+          $output = Join-Path $root "relinked.mp4"
+          python tools/run_gui_program.py --timeout 180 $exe --render-project $project $output $melt
+          if ($LASTEXITCODE -ne 0) { throw "Export após relink falhou" }
+          python tools/verify_documentary_export.py --ffprobe $probe --video $output --expected "$root/demo/expected.json" --report "$root/relink-report.json"
+          if ($LASTEXITCODE -ne 0) { throw "MP4 reconectado não corresponde ao perfil" }
       - name: Dividir clipe e exportar a composição dividida
         shell: pwsh
         env:
@@ -326,6 +366,8 @@ jobs:
             out/title-before.png
             out/title-after.png
             out/title-edit.json
+            out/relink-demo/relinked.mp4
+            out/relink-demo/relink-report.json
           retention-days: 7
           if-no-files-found: error
 
