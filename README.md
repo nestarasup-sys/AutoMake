@@ -104,7 +104,7 @@ python tools/manage_dependencies.py download --group core --destination external
 - [Catálogo `deps/dependencies.lock.json`](deps/dependencies.lock.json) com 22 ferramentas e pins de commit SHA.
 - [GitHub Actions — 21 fontes baixadas em quatro pacotes](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139), disponíveis em *Artifacts* até 09/12/2026; Blender excluído do clone automático por volume. Os pacotes são apenas **código-fonte** e não bibliotecas incorporadas ao programa.
 - [GitHub Actions — render MLT de duas faixas de vídeo + uma faixa WAV](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409), MP4 gerado com sucesso e trilhas `video`/`audio` confirmadas pelo `ffprobe`. É uma prova com motor externo, **não** exportação dentro da interface AutoMake.
-- **30 testes Python passaram** no CI Windows/Linux, além da compilação e smoke test da UI Qt no Windows.
+- **36 testes Python passaram** no CI Windows/Linux, além da compilação e smoke test da UI Qt no Windows.
 - [Guia de composição MLT](docs/MLT_POC.md) e [inventário de dependências](docs/DEPENDENCIAS-E-REUSO.md).
 
 Para retomar em outro chat, leia [AGENTS.md](AGENTS.md) e [CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md). A prioridade técnica é implementar `VideoEngineAdapter` e conectar MLT ao Qt.
@@ -113,4 +113,8 @@ Para retomar em outro chat, leia [AGENTS.md](AGENTS.md) e [CONTEXTO_SUCESSAO.md]
 
 O [CI Windows 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) aprovou a compilação nativa, conversão `project.automake.json` -> XML MLT, execução `melt.exe` pelo próprio `AutoMake.exe` e export MP4 com vídeo e áudio (90 quadros em 3,008 segundos). [Instruções e limitações](docs/EXPORTACAO-MLT-APP.md).
 
-Os controles básicos de edição (mover/aparar/excluir/desfazer/refazer) já estão no código QML/C++ e sua persistência está em verificação no CI; **a timeline ainda não é arrastável**. Não é software de edição finalizado.
+Os controles básicos de edição (mover/aparar/excluir/desfazer/refazer) já estão no código QML/C++ e sua persistência **passou no [CI 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603)**; **a timeline ainda não é arrastável**. Não é software de edição finalizado.
+
+### Versão compilada com edição básica
+
+A [execução Qt Windows 46837305710](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837305710) passou na compilação e no smoke de abertura e publicou o ZIP `AutoMake-Windows-prototipo` (até 16/12/2026). O [teste integrado de edição + render 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603) aprovou edição/undo/redo/reabertura e MP4 com áudio. A interface exige um `melt.exe` separado escolhido pelo usuário para renderizar. **Sem preview contínuo e sem drag/drop ainda.**
