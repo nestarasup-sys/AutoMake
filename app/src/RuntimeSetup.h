@@ -2,6 +2,9 @@
 #include <QObject>
 #include <QProcess>
 #include <QString>
+#include <QFile>
+#include <QTimer>
+#include <QCryptographicHash>
 #include <memory>
 class QTemporaryDir;
 
@@ -27,7 +30,17 @@ signals:
 private:
     bool fail(const QString &error);
     void finish(int code, QProcess::ExitStatus status);
+    void copyChunk();
+    void closeCopy();
     QProcess m_process;
+    QTimer m_copyTimer;
+    QFile m_source;
+    QFile m_privateZip;
+    QCryptographicHash m_hash{QCryptographicHash::Sha256};
+    QString m_tar;
+    qint64 m_total = 0;
+    qint64 m_expectedBytes = 0;
+    int m_lastPercent = -1;
     QString m_root;
     QString m_status;
     QString m_unpack;
