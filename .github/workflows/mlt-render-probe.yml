@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/mlt-render-probe.yml'
+      - 'tools/generate_mlt_fixture.py'
+      - 'tests/test_mlt_fixture.py'
   workflow_dispatch:
 
 permissions:
@@ -49,10 +51,47 @@ jobs:
           $bytes = (Get-Item -LiteralPath "$env:GITHUB_WORKSPACE/out/automake-mlt-poc.mp4").Length
           if ($bytes -lt 3000) { throw "MP4 pequeno demais: $bytes bytes" }
           Write-Host "MLT produziu arquivo MP4 ($bytes bytes). Validacao de audio, faixas e duracao vem depois."
+      - name: Gerar composicao XML com duas faixas + WAV
+        shell: pwsh
+        run: |
+          python tools/generate_mlt_fixture.py --output "$env:GITHUB_WORKSPACE/out/fixture"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Renderizar composicao MLT multifaixa
+        shell: pwsh
+        run: |
+          $exe = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $mlt = Join-Path $env:GITHUB_WORKSPACE "out/fixture/automake-multitrack.mlt"
+          $video = (Join-Path $env:GITHUB_WORKSPACE "out/automake-mlt-3faixas.mp4").Replace("\", "/")
+          Push-Location (Split-Path -Parent $exe)
+          try {
+            & $exe $mlt -consumer "avformat:$video" vcodec=libx264 acodec=aac ab=128k real_time=-1
+            if ($LASTEXITCODE -ne 0) { throw "melt multitrack falhou: $LASTEXITCODE" }
+          } finally { Pop-Location }
+          $rendered = Join-Path $env:GITHUB_WORKSPACE "out/automake-mlt-3faixas.mp4"
+          if (-not (Test-Path -LiteralPath $rendered)) { throw "Render multitrack nao encontrado" }
+          if ((Get-Item -LiteralPath $rendered).Length -lt 5000) { throw "Render muito pequeno" }
+          $probe = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/shotcut" -Filter ffprobe.exe -Recurse -File | Select-Object -First 1
+          if ($probe) {
+            $types = & $probe.FullName -v error -show_entries stream=codec_type -of csv=p=0 $rendered
+            Write-Host "Streams encontrados: $types"
+            if (($types -notcontains "video") -or ($types -notcontains "audio")) { throw "Video ou audio ausente no MP4" }
+          } else {
+            $bytes = [System.IO.File]::ReadAllBytes($rendered)
+            $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+            if (-not $ascii.Contains("vide") -or -not $ascii.Contains("soun")) {
+              throw "Sem trilhas de video e audio no contêiner MP4"
+            }
+            Write-Host "Trilhas vide/soun presentes no MP4"
+          }
       - name: Publicar video de teste (sem redistribuir Shotcut)
         uses: actions/upload-artifact@v4
         with:
-          name: AutoMake-MLT-primeiro-MP4
-          path: out/automake-mlt-poc.mp4
+          name: AutoMake-MLT-prova-3faixas
+          path: |
+            out/automake-mlt-poc.mp4
+            out/automake-mlt-3faixas.mp4
+            out/fixture/automake-multitrack.mlt
+            out/fixture/narration-tone.wav
+            out/fixture/expected.json
           retention-days: 7
           if-no-files-found: error
