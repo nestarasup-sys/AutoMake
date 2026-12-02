@@ -17,6 +17,7 @@ ApplicationWindow {
     property color panelColor: projectController.darkTheme ? "#262a34" : "#ffffff"
     property color accentColor: "#4488ed"
     property string importPath: ""
+    property string recoveryPath: ""
     property string errorPopupMessage: ""
     property string relinkId: ""
     property string relinkProjectPath: ""
@@ -64,6 +65,24 @@ ApplicationWindow {
                 window.showingEditor = true
             else
                 { window.errorPopupMessage = projectController.error; errorPopup.open() }
+        }
+    }
+    FileDialog {
+        id: recoveryFile
+        title: "Escolha uma revisão anterior"
+        nameFilters: ["Backup AutoMake (*.previous.json)"]
+        onAccepted: { window.recoveryPath = selectedFile.toString(); recoveryDestination.open() }
+    }
+    FileDialog {
+        id: recoveryDestination
+        title: "Salvar projeto recuperado com um novo nome"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Projeto AutoMake (*.json)"]
+        defaultSuffix: "json"
+        onAccepted: {
+            if (projectController.recoverProject(window.recoveryPath, selectedFile.toString()))
+                window.showingEditor = true
+            else window.tryEdit(false)
         }
     }
     FileDialog {
@@ -219,6 +238,7 @@ ApplicationWindow {
                 Label { text: "Bem-vindo ao AutoMake"; font.pixelSize: 30; font.bold: true; color: foreground }
                 Label { text: "Editor local orientado por roteiro e JSON — protótipo de interface"; color: foreground }
                 Button { text: "+ Criar projeto pelo JSON"; onClicked: scriptFile.open() }
+                Button { text: "Recuperar revisão anterior"; onClicked: recoveryFile.open() }
                 Label { text: "Projetos recentes"; color: foreground; font.bold: true }
                 ListView {
                     Layout.fillWidth: true
