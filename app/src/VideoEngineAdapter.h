@@ -42,8 +42,10 @@ private:
     QProcess m_process;
     QSettings m_settings;
     std::unique_ptr<QTemporaryDir> m_tempDir;
+    std::unique_ptr<QTemporaryDir> m_stagingDir;
     QString m_meltPath;
     QString m_output;
+    QString m_stagedOutput;
     QString m_lastOutput;
     QString m_error;
     QString m_status;
