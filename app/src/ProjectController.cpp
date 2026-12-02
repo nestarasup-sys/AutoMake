@@ -1,5 +1,6 @@
 #include "ProjectController.h"
 #include <QFile>
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QDir>
 #include <QJsonDocument>
@@ -39,6 +40,31 @@ void ProjectController::setDarkTheme(bool dark) {
 QStringList ProjectController::recentProjects() const {
     return m_settings.value("recentProjects").toStringList();
 }
+bool ProjectController::demoAvailable() const {
+    const QDir root(QCoreApplication::applicationDirPath());
+    return QFileInfo(root.filePath("demo/automake-script.json")).isFile()
+        && QFileInfo(root.filePath("demo/media")).isDir();
+}
+bool ProjectController::importDemo(const QString &folder) {
+    if (!demoAvailable()) { setError("Demonstração não encontrada neste pacote."); return false; }
+    const QDir root(QCoreApplication::applicationDirPath());
+    return importScript(root.filePath("demo/automake-script.json"), root.filePath("demo/media"), folder);
+}
+QString ProjectController::projectFolderUrl() const {
+    return m_projectPath.isEmpty() ? QString() : QUrl::fromLocalFile(QFileInfo(m_projectPath).absolutePath()).toString();
+}
+int ProjectController::missingCount() const {
+    int count = 0;
+    for (const auto &value : m_clips)
+        if (value.toMap().value("status").toString() == "missing") ++count;
+    return count;
+}
+void ProjectController::forgetRecent(const QString &path) {
+    auto list = recentProjects();
+    if (!list.removeAll(path)) return;
+    m_settings.setValue("recentProjects", list);
+    emit recentProjectsChanged();
+}
 bool ProjectController::loadProject(const QString &input) {
     QFile file(nativePath(input));
     if (!file.open(QIODevice::ReadOnly)) {
@@ -61,6 +87,7 @@ bool ProjectController::loadProject(const QString &input) {
     recents.prepend(QFileInfo(file).absoluteFilePath());
     while (recents.size() > 20) recents.removeLast();
     m_settings.setValue("recentProjects", recents);
+    emit recentProjectsChanged();
     setError({});
     return true;
 }
