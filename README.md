@@ -67,3 +67,18 @@ O primeiro build do Qt no Windows 2022 **e o teste automatizado de inicializaç�
 ### Prévia Windows gerada pelo GitHub Actions
 
 A [execução Qt de 02/12/2026](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) terminou com sucesso e publicou **AutoMake-Windows-prototipo** em *Artifacts*. É um ZIP temporário, com duração de 14 dias (até 16/12/2026). Baixe e extraia a pasta inteira. Ele abre a interface inicial, mas **não edita/renderiza vídeos**.
+
+## Bibliotecas comunitárias selecionadas (02/12/2026)
+
+Em vez de recriar um editor inteiro, vamos reutilizar motores prontos. Veja [seleção de bibliotecas open source](docs/COMPONENTES-COMUNIDADE.md).
+
+O [workflow de download Windows](https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386) verificou com sucesso os checkouts de **MLT v7.42.0** e **libopenshot v1.1.1**. **Não foram compilados nem integrados ao AutoMake ainda.** MLT é agora o primeiro candidato para prova de conceito de reprodução/exportação, com libopenshot como concorrente.
+
+Com Git instalado no Windows, pode-se baixar o código oficial (sem compilá-lo):
+
+```powershell
+.\scripts\obter-componentes.ps1 -Componente mlt
+.\scripts\obter-componentes.ps1 -Componente libopenshot
+```
+
+O script coloca os repositórios em `external/` e preserva suas respectivas licenças; os clones não são enviados para o GitHub do AutoMake.
