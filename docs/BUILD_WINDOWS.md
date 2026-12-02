@@ -52,3 +52,7 @@ A segunda etapa só procura nomes exatos em pastas informadas pelo usuário e pr
 ## Licenças e manutenção
 
 A futura distribuição de componentes Qt/FFmpeg/libopenshot/MLT/Blender deve cumprir suas licenças respectivas. O repositório não possui ainda licença de reutilização geral do código. Toda compilação publicada deve ser marcada claramente como **protótipo** até haver motor de vídeo real.
+
+## Artefato de prévia já validado no CI
+
+A execução [46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) passou no Windows 2022, incluindo compilação C++, teste headless de inicialização da interface e `windeployqt`. A prévia `AutoMake-Windows-prototipo` foi publicada na seção Artifacts com validade até **16/12/2026**. Não é instalador comercial nem versão com edição/exportação de vídeo.
