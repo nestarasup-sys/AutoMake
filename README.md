@@ -45,3 +45,13 @@ Veja [ROADMAP](docs/ROADMAP.md) e [STATUS](docs/STATUS.md).
 ## Licença
 
 Repositório público, **sem licença de reutilização concedida neste momento**. As dependências (Qt, FFmpeg, libopenshot, Blender, vozes) terão licenças analisadas antes da distribuição de binários.
+
+## Reconectar mídias ausentes (CLI de referência)
+
+Após importar, se os arquivos ainda não estiverem disponíveis, é possível procurá-los **apenas em uma pasta autorizada**, pelo mesmo nome/caminho declarado no JSON. Isso preserva os clipes e os quadros da timeline:
+
+```bash
+python tools/automake_relink.py AutoMakeProjects/Demo/project.automake.json --media-dir ./meus-arquivos
+```
+
+O relink atual é uma ferramenta Python, não uma opção integrada à interface gráfica. Consulte `tests/test_relink.py` para testes e limitações.
