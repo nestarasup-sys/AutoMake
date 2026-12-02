@@ -22,3 +22,7 @@ Prioridade 3: evoluir a timeline e a importação com persistência e edição r
 
 Arquitetura: https://docs.google.com/document/d/1nZPJsqGHayy2Q8R7A61ArSywE0VS-GuWjg_IcJx7Arc/edit
 Requisitos: https://docs.google.com/document/d/1Rf1AXiQcbN2J7S4IFO_GMjhf1UR35rbPcsioLd-Yr6E/edit
+
+## Atualização: relink de mídias
+
+A ferramenta de linha de comando `tools/automake_relink.py` foi adicionada. Procura mídias apenas nas pastas fornecidas, pelo nome exato, atualiza links no `project.automake.json` e preserva a organização dos clipes. Quatro testes adicionais passaram localmente (13 testes no total). A opção ainda não está disponível na interface Qt. O workflow Windows de compilação Qt foi configurado e ainda deve ser validado antes de anunciar um executável utilizável.
