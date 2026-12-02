@@ -1,4 +1,4 @@
-name: Preparar prévia Windows (manual)
+name: Preparar prévia Windows
 
 on:
   workflow_dispatch:
@@ -13,9 +13,19 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/release-candidate.yml'
+      - 'app/**'
+      - 'deps/runtime-windows.lock.json'
+      - 'tools/generate_documentary_demo.py'
+      - 'tools/verify_documentary_export.py'
+      - 'tools/verify_portable_package.py'
+      - 'tools/audit_runtime_archive.py'
 
 permissions:
   contents: read
+
+concurrency:
+  group: automake-preview-package-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   preview-windows:
@@ -148,6 +158,43 @@ jobs:
           $project = Get-Content -Raw -LiteralPath "$dest/project.automake.json" | ConvertFrom-Json
           if ($project.clips.Count -ne 13 -or $project.warnings.Count -ne 0) { throw "Demonstração incompleta" }
           Write-Host "Prévia portátil: inicialização e importação de 13 clipes sem Qt de desenvolvimento."
+      - name: Obter motor externo de referência exclusivamente para testes
+        shell: pwsh
+        run: |
+          $lock = Get-Content -LiteralPath deps/runtime-windows.lock.json -Raw | ConvertFrom-Json
+          $zip = Join-Path $env:RUNNER_TEMP "portable-reference.zip"
+          Invoke-WebRequest -Uri $lock.url -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.sha256) { throw "SHA-256 do runtime incorreto" }
+          $runtime = Join-Path $env:RUNNER_TEMP "portable-reference"
+          Expand-Archive -LiteralPath $zip -DestinationPath $runtime
+          $melt = @(Get-ChildItem -LiteralPath $runtime -Filter melt.exe -Recurse -File)
+          $probe = @(Get-ChildItem -LiteralPath $runtime -Filter ffprobe.exe -Recurse -File)
+          if ($melt.Count -ne 1 -or $probe.Count -ne 1) { throw "Runtime ambíguo ou incompleto" }
+          $melt[0].FullName | Set-Content "$env:RUNNER_TEMP/portable-melt.txt"
+          $probe[0].FullName | Set-Content "$env:RUNNER_TEMP/portable-probe.txt"
+      - name: Exportar e reproduzir demonstração pelo pacote isolado
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+          QT_MEDIA_BACKEND: ffmpeg
+        run: |
+          $dist = Join-Path $env:GITHUB_WORKSPACE "dist/AutoMake-preview-Windows"
+          $qtRoot = (Resolve-Path -LiteralPath $env:QT_ROOT_DIR).Path
+          $env:Path = (($env:Path -split ";" | Where-Object { $_ -and -not $_.StartsWith($qtRoot,[StringComparison]::OrdinalIgnoreCase) }) -join ";")
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QML_IMPORT_PATH, Env:QML2_IMPORT_PATH -ErrorAction SilentlyContinue
+          $exe = Join-Path $dist "AutoMake.exe"
+          $project = Join-Path $env:RUNNER_TEMP "automake-portable-project/project.automake.json"
+          $melt = (Get-Content "$env:RUNNER_TEMP/portable-melt.txt" -Raw).Trim()
+          $probe = (Get-Content "$env:RUNNER_TEMP/portable-probe.txt" -Raw).Trim()
+          $output = Join-Path $env:RUNNER_TEMP "portable-export.mp4"
+          python tools/run_gui_program.py --timeout 300 $exe --render-project $project $output $melt
+          if ($LASTEXITCODE -ne 0) { throw "Exportação pelo executável empacotado falhou" }
+          python tools/verify_documentary_export.py --ffprobe $probe --video $output --expected "$dist/demo/expected.json" --report dist/portable-export-report.json
+          if ($LASTEXITCODE -ne 0) { throw "Perfil do vídeo exportado não corresponde à demo" }
+          python tools/run_gui_program.py --timeout 240 $exe --playback-smoke $project $melt
+          if ($LASTEXITCODE -ne 0) { throw "Decodificação pelo pacote isolado falhou" }
+          Write-Host "Pacote portátil: exportação 1080p e playback com buffers de áudio aprovados."
       - name: Compactar e gerar checksum
         shell: pwsh
         run: |
@@ -168,5 +215,6 @@ jobs:
             dist/AutoMake-preview-Windows.zip
             dist/SHA256SUMS.txt
             dist/package-verification.json
+            dist/portable-export-report.json
           retention-days: 14
           if-no-files-found: error
