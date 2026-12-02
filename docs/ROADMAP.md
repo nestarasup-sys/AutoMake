@@ -1,6 +1,6 @@
 # Roteiro do AutoMake
 
-**Status:** protótipo, sem motor de vídeo integrado.
+**Status:** protótipo com export MP4 e preview estático por quadro integrados via processo MLT externo; sem playback contínuo.
 
 - [x] Especificação arquitetural inicial
 - [x] Importador JSON de referência e exemplos
@@ -10,10 +10,10 @@
 - [x] Compilação e smoke test de Qt/MSVC no CI Windows (teste manual no PC ainda pendente)
 - [ ] Spike MLT para reprodução, seek, faixas, áudio e exportação MP4
 - [ ] Benchmark libopenshot como concorrente/alternativa ao MLT
-- [ ] Timeline visual arrastável (já existem mover/aparar por botões, excluir, undo/redo e salvamento testados)
+- [ ] Completar/validar manualmente timeline arrastável (arrasto horizontal, mover/aparar por botões, excluir e undo/redo implementados)
 - [ ] Autosave periódico e recuperação (gravação atômica a cada edição básica já implementada)
 - [ ] Catálogo de mídias SQLite, miniaturas, proxies e relink
-- [ ] Textos, gráficos, transições e keyframes 2D
+- [ ] Completar texto, gráficos, transições e keyframes 2D (QText básico e fade-in já implementados/testados)
 - [ ] Narração local e sincronização com cenas
 - [ ] 3D com modelos externos e Blender
 - [ ] GPU AMD, renderização e instalador
@@ -74,3 +74,13 @@ A última revisão da branch `main` inclui `ProjectController.frameStep`: os bot
 - [Exportação MLT 46837971066](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837971066) — C++/Qt, teste edição/undo/redo/reabertura e export MP4 com vídeo/áudio **aprovados**, artefato temporário até 09/12/2026.
 
 O próximo desenvolvimento é a [issue #5 — preview/seek por frames](https://github.com/nestarasup-sys/AutoMake/issues/5), seguida de arrastar-e-soltar na timeline e renderização de gráficos/textos/3D. O backend permanece dependente do `melt.exe` externo escolhido pelo usuário e não foi testado na GPU AMD física.
+
+### Marcos adicionais desta rodada
+
+- [x] Auditoria dos 47 arquivos anteriores com rastreamento de riscos
+- [x] Preview real por quadro via MLT: CI Windows 46839275588
+- [x] Timeline Qt Quick gráfica com faixas e arrasto horizontal implementado; teste manual pendente
+- [x] Título básico qtext + fade-in no XML MLT, imagem diferente ao aparecer texto: CI 46839867684
+- [x] Narrador importado automático em Python e C++ (sem duplicação, com placeholder): CI 46840469465
+- [x] JSON Schema com testes usando pacote MIT, 47 testes no CI 46840707890
+- [ ] Player contínuo com áudio, seeking eficiente, alças de trim, shapes/infográficos e keyframes completos
