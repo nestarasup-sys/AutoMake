@@ -37,7 +37,6 @@ jobs:
   bundle-sources:
     name: Pacote de fontes - ${{ matrix.group }}
     needs: validate
-    if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
     runs-on: windows-2022
     timeout-minutes: 45
     strategy:
@@ -51,11 +50,13 @@ jobs:
         with:
           python-version: '3.11'
       - name: Baixar codigo-fonte da comunidade por SHA
+        if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
         shell: pwsh
         run: |
           python tools/manage_dependencies.py download --group "${{ matrix.group }}" --destination external --strip-git
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Conferir arquivo de origem de cada componente
+        if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
         shell: pwsh
         run: |
           $packages = Get-ChildItem -LiteralPath external -Directory
@@ -68,11 +69,13 @@ jobs:
             Write-Host "$($p.Name) -> $($item.sha)"
           }
       - name: Empacotar fontes verificadas (sem .git)
+        if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path "external/*" -DestinationPath "dist/AutoMake-deps-${{ matrix.group }}.zip" -CompressionLevel Optimal
       - name: Publicar pacote temporario da comunidade
+        if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
         uses: actions/upload-artifact@v4
         with:
           name: AutoMake-deps-${{ matrix.group }}
