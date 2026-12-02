@@ -1,0 +1,24 @@
+name: Validação do importador JSON
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-importer:
+    name: Python ${{ matrix.python-version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Verificar sintaxe
+        run: python -m compileall -q tools tests
+      - name: Rodar testes
+        run: python -m unittest discover -s tests -v
