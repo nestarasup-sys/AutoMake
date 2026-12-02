@@ -1,5 +1,17 @@
 # CONTEXTO DE SUCESSÃO — Projeto Editor AutoMake
 
+## Diagnóstico final desta rodada — preview e PRs
+
+- [CI 46853386834](https://github.com/nestarasup-sys/AutoMake/actions/runs/46853386834) falhou no playback após todos os passos de exportação aprovados. Logs: estágio 0, posição 0, NoMedia, nenhum quadro/buffer, status "Preparando prévia da montagem completa...". O runner não tem dispositivo de áudio, mas o teste nem chegou à fase de decodificação. **O bloqueio observado é a preparação do proxy, não uma prova de incompatibilidade do decodificador.**
+- [Commit 556c5851](https://github.com/nestarasup-sys/AutoMake/commit/556c58513bedd4ac14d82c11ae4532b1b16f32b0) refatora PreviewProxyService para reutilizar VideoEngineAdapter em vez de duplicar processo/parâmetros MLT. Usa resolução do projeto inicialmente, limite de cache e watchdog, mantém áudio, player e invalidação. Essa escolha sacrifica a resolução reduzida até comprovar a reprodução; a causa exata do hang anterior ainda não foi isolada. Conferir [integração 46854606796](https://github.com/nestarasup-sys/AutoMake/actions/runs/46854606796) e [build 46854606911](https://github.com/nestarasup-sys/AutoMake/actions/runs/46854606911).
+- PR #13: teste de divisão e exportação passou novamente na branch sincronizada, Python 58 testes e build Windows aprovados. Playback compartilhado ainda impede declarar integração verde.
+- PR #14: build Windows e passo específico de edição de título/hash do PNG passaram; CI 46853632506 falhou no playback compartilhado. Não mergeada.
+- PR #15: build Windows e export normal passaram; os dois destinos existentes foram recusados com código 3. O teste de recusa terminou com falha no workflow sem mensagem de hash alterado; provável código negativo remanescente do PowerShell. [Commit 9a5a2798](https://github.com/nestarasup-sys/AutoMake/commit/9a5a2798d0f3e7975d705403d79ac607d963e660) exige código 3, compara hashes e sai 0 somente depois das asserções. Confirmar novo CI. Não mergeada.
+- [Gates 46854235578](https://github.com/nestarasup-sys/AutoMake/actions/runs/46854235578) aprovados após marcar 1080p: **7/23**. Não concluir gates de uso manual ou reprodução ainda.
+
+Próxima execução: conferir o render compartilhado e o playback, ler logs se falhar, sincronizar as PRs com a correção mais recente e validar uma por vez antes de merge. Evitar aumentar escopo enquanto o caminho crítico do player e a integração estiverem bloqueados.
+
+
 ## Rodada atual — 1080p comprovado, títulos editáveis e proteção de exportações (02/12/2026)
 
 - Erro MSVC C2139 por classe QAudioDevice incompleta corrigido no [commit ee51ae86](https://github.com/nestarasup-sys/AutoMake/commit/ee51ae86edb6b511e5d3fa397738a6db204bbff0). [Build Qt Windows 46853387099](https://github.com/nestarasup-sys/AutoMake/actions/runs/46853387099) aprovado.
