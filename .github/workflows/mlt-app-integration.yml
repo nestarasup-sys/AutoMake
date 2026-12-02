@@ -29,6 +29,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: win64_msvc2022_64
+          modules: 'qtmultimedia'
           cache: true
       - uses: actions/setup-python@v5
         with:
@@ -137,6 +138,18 @@ jobs:
             throw "Formato/escala do PNG de preview inválido"
           }
           Write-Host "Preview real validado: frames 0 e 45 geraram PNGs distintos com 640x360"
+      - name: Reproduzir montagem completa e testar pausa, seek e áudio decodificado
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+          QT_MEDIA_BACKEND: ffmpeg
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          python tools/run_gui_program.py --timeout 200 $exe --playback-smoke $project $melt
+          if ($LASTEXITCODE -ne 0) { throw "Falha playback Qt: $LASTEXITCODE" }
       - name: Executar exportação pelo próprio AutoMake C++/Qt
         shell: pwsh
         env:

@@ -6,6 +6,7 @@ Item {
     id: root
     property var controller
     property var preview
+    property var proxy
     property string meltExe: ""
     property string projectFile: ""
     property int playheadFrame: 0
@@ -16,6 +17,11 @@ Item {
 
     function seek(frame) {
         playheadFrame = Math.max(0, Math.min(Math.max(0, controller.totalFrames - 1), frame))
+        if (proxy.ready && proxy.player.seekable) {
+            proxy.seekFrame(playheadFrame)
+            return
+        }
+        if (proxy.busy || preview.busy) return
         if (!projectFile || !meltExe) {
             editFailed("Abra um projeto e selecione melt.exe para visualizar um quadro.")
             return
@@ -24,6 +30,12 @@ Item {
             editFailed(preview.error)
     }
 
+    Connections {
+        target: root.proxy
+        function onPositionChanged() {
+            if (root.proxy.ready && !playhead.pressed) root.playheadFrame = root.proxy.currentFrame
+        }
+    }
     ColumnLayout {
         anchors.fill: parent
         spacing: 6
@@ -36,12 +48,12 @@ Item {
             }
             Button {
                 text: "◀"
-                enabled: controller.totalFrames > 0 && !preview.busy
+                enabled: controller.totalFrames > 0 && !preview.busy && !proxy.busy
                 onClicked: root.seek(root.playheadFrame - 1)
             }
             Button {
                 text: "▶"
-                enabled: controller.totalFrames > 0 && !preview.busy
+                enabled: controller.totalFrames > 0 && !preview.busy && !proxy.busy
                 onClicked: root.seek(root.playheadFrame + 1)
             }
             Slider {
@@ -50,7 +62,7 @@ Item {
                 from: 0
                 to: Math.max(1, controller.totalFrames - 1)
                 value: root.playheadFrame
-                enabled: controller.totalFrames > 0 && !preview.busy
+                enabled: controller.totalFrames > 0 && !preview.busy && !proxy.busy
                 onMoved: root.playheadFrame = Math.round(value)
                 onPressedChanged: {
                     if (!pressed && enabled)

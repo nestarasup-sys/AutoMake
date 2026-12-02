@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import QtMultimedia
 
 ApplicationWindow {
     id: window
@@ -18,6 +19,13 @@ ApplicationWindow {
     property string importPath: ""
     property string errorPopupMessage: ""
     property bool showingEditor: projectController.title.length > 0
+    onShowingEditorChanged: { if (!showingEditor) proxyPreview.pause() }
+    Connections {
+        target: videoEngine
+        function onStateChanged() {
+            if (proxyPreview.ready && proxyPreview.player.source.toString().length === 0) proxyPreview.invalidate()
+        }
+    }
     function tryEdit(ok) {
         if (!ok) {
             window.errorPopupMessage = projectController.error
@@ -64,7 +72,7 @@ ApplicationWindow {
         id: meltFile
         title: "Selecione melt.exe da sua instalação MLT/Shotcut"
         nameFilters: ["Executável MLT (melt.exe)", "Executáveis (*.exe)"]
-        onAccepted: videoEngine.setMeltPath(selectedFile.toString())
+        onAccepted: { proxyPreview.invalidate(); videoEngine.setMeltPath(selectedFile.toString()) }
     }
     FileDialog {
         id: saveVideoFile
@@ -163,6 +171,14 @@ ApplicationWindow {
                     radius: 8
                     color: "#090a0e"
                     border.color: "#454a55"
+                    VideoOutput {
+                        id: compositionVideo
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        fillMode: VideoOutput.PreserveAspectFit
+                        visible: proxyPreview.ready
+                        Component.onCompleted: proxyPreview.attachVideoSink(videoSink)
+                    }
                     Image {
                         id: previewImage
                         anchors.fill: parent
@@ -171,14 +187,14 @@ ApplicationWindow {
                         asynchronous: true
                         cache: false
                         fillMode: Image.PreserveAspectFit
-                        visible: framePreview.frameUrl.length > 0
+                        visible: !proxyPreview.ready && !proxyPreview.busy && framePreview.frameUrl.length > 0
                     }
                     Column {
-                        visible: !previewImage.visible
+                        visible: !previewImage.visible && !proxyPreview.ready
                         anchors.centerIn: parent
                         spacing: 6
-                        Text { text: "Pré-visualização por quadro (MLT)"; color: "#ffffff"; font.pixelSize: 18 }
-                        Text { text: "Escolha melt.exe e use o controle de quadros abaixo."; color: "#bbc3d0" }
+                        Text { text: "Monitor da montagem"; color: "#ffffff"; font.pixelSize: 18 }
+                        Text { text: proxyPreview.busy ? "Renderizando a prévia..." : "Prepare a prévia ou solicite um quadro."; color: "#bbc3d0" }
                     }
                     Text {
                         visible: framePreview.busy
@@ -188,6 +204,23 @@ ApplicationWindow {
                         anchors.bottom: parent.bottom
                         anchors.margins: 10
                     }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: proxyPreview.busy ? "Preparando..." : "Preparar prévia"
+                        enabled: !proxyPreview.busy && !videoEngine.busy && !framePreview.busy && projectController.totalFrames > 0
+                        onClicked: proxyPreview.prepare(projectController.projectPath, videoEngine.meltPath)
+                    }
+                    Button {
+                        text: proxyPreview.player.playing ? "Pausar" : "Reproduzir"
+                        enabled: proxyPreview.ready
+                        onClicked: proxyPreview.player.playing ? proxyPreview.pause() : proxyPreview.play()
+                    }
+                    Button { text: "Cancelar prévia"; enabled: proxyPreview.busy; onClicked: proxyPreview.invalidate() }
+                    Label { text: "Volume"; color: foreground }
+                    Slider { from: 0; to: 1; value: 0.8; Layout.preferredWidth: 90; onMoved: proxyPreview.setVolume(value) }
+                    Label { text: proxyPreview.status; color: foreground; Layout.fillWidth: true; elide: Text.ElideRight }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -234,6 +267,7 @@ ApplicationWindow {
                     Layout.preferredHeight: 225
                     controller: projectController
                     preview: framePreview
+                    proxy: proxyPreview
                     meltExe: videoEngine.meltPath
                     projectFile: projectController.projectPath
                     textColor: window.foreground

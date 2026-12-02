@@ -6,6 +6,8 @@
 #include "ProjectController.h"
 #include "VideoEngineAdapter.h"
 #include "FramePreviewAdapter.h"
+#include "PreviewProxyService.h"
+#include "PlaybackSmoke.h"
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -17,6 +19,11 @@ int main(int argc, char **argv) {
     // Modo de integração CI: conversão projeto JSON -> XML MLT -> export MP4 real.
     // Sem janela QML, sem shell e com timeout; pode ser usado com projetos locais.
     const auto args = app.arguments();
+    const int playbackCli = args.indexOf("--playback-smoke");
+    if (playbackCli != -1) {
+        if (args.size() != playbackCli + 3) return 49;
+        return playbackSmoke(app, args.at(playbackCli+1), args.at(playbackCli+2));
+    }
     const int importCli = args.indexOf("--import-smoke");
     if (importCli != -1) {
         if (args.size() != importCli + 4) return 41;
@@ -119,10 +126,13 @@ int main(int argc, char **argv) {
     }
 
     ProjectController project;
+    PreviewProxyService proxyPreview;
+    QObject::connect(&project, &ProjectController::projectChanged, &proxyPreview, &PreviewProxyService::invalidate);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("projectController", &project);
     engine.rootContext()->setContextProperty("videoEngine", &videoEngine);
     engine.rootContext()->setContextProperty("framePreview", &framePreview);
+    engine.rootContext()->setContextProperty("proxyPreview", &proxyPreview);
     engine.loadFromModule("AutoMake", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     if (args.contains("--smoke-test")) {
