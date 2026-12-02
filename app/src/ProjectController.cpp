@@ -49,6 +49,7 @@ bool ProjectController::loadProject(const QString &input) {
         return false;
     }
     m_title = root.value("title").toString();
+    m_projectPath = QFileInfo(file).absoluteFilePath();
     m_clips.clear();
     for (const auto &clip : root.value("clips").toArray())
         m_clips.append(clip.toObject().toVariantMap());
