@@ -121,3 +121,7 @@ A edição QML possui mover início ±1s, aparar fim ±1s, excluir, desfazer e r
 ## SINAL PARA O PRÓXIMO CHAT
 
 **Ação concreta inicial:** verifique a última execução da workflow de download de dependências (se existir) e avance com um teste real de composição/render no MLT Windows, enquanto preserva a importação JSON e a timeline própria. Atualize este arquivo ao final.
+
+### Continuação planejada depois desta entrega
+
+A [issue #5 — Player de preview e seeking](https://github.com/nestarasup-sys/AutoMake/issues/5) detalha a próxima implementação, baseada na exportação que já funciona. Também foi corrigido nos controles QML o passo de 1 segundo para usar o FPS racional de cada projeto, em vez de fixar 30 quadros; confirmar CI Windows da revisão em https://github.com/nestarasup-sys/AutoMake/actions antes de declarar essa última correção aprovada. Priorizar preview de vídeo e áudio, playhead, seeking preciso e, depois, drag-and-drop da timeline; manter `project.automake.json` como fonte editável e preservar placeholders.
