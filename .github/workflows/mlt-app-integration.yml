@@ -1,0 +1,105 @@
+name: AutoMake - Exportação real com MLT no Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'tools/create_mlt_integration_project.py'
+      - '.github/workflows/mlt-app-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-mp4:
+    name: C++/Qt -> projeto AutoMake -> MLT -> MP4
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compilar aplicativo nativo
+        shell: pwsh
+        run: |
+          cmake -S app -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Baixar e verificar runtime MLT/Shotcut oficial
+        shell: pwsh
+        run: |
+          $url = "https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-win64-26.11.15.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP/shotcut.zip"
+          $actual = (Get-FileHash "$env:RUNNER_TEMP/shotcut.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "d704c12a8ce6d1fbe1a13155578ee5cf36b749a26503500cce38d8e68f900b0d"
+          if ($actual -ne $expected) { throw "Checksum do MLT incorreto: $actual" }
+          Expand-Archive "$env:RUNNER_TEMP/shotcut.zip" "$env:RUNNER_TEMP/shotcut" -Force
+          $melt = Get-ChildItem "$env:RUNNER_TEMP/shotcut" -Filter melt.exe -Recurse -File | Select-Object -First 1
+          $ffprobe = Get-ChildItem "$env:RUNNER_TEMP/shotcut" -Filter ffprobe.exe -Recurse -File | Select-Object -First 1
+          if (-not $melt -or -not $ffprobe) { throw "MLT ou FFprobe não encontrado" }
+          $melt.FullName | Set-Content "$env:RUNNER_TEMP/melt-path.txt"
+          $ffprobe.FullName | Set-Content "$env:RUNNER_TEMP/probe-path.txt"
+      - name: Gerar mídias sintéticas e projeto AutoMake
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $red = (Join-Path $env:GITHUB_WORKSPACE "out/red.mp4").Replace("\", "/")
+          $blue = (Join-Path $env:GITHUB_WORKSPACE "out/blue.mp4").Replace("\", "/")
+          Push-Location (Split-Path -Parent $melt)
+          try {
+            & $melt -profile atsc_720p_30 color:red out=89 -consumer "avformat:$red" vcodec=libx264 an=1 real_time=-1
+            if ($LASTEXITCODE -ne 0) { throw "Falha vídeo sintético vermelho" }
+            & $melt -profile atsc_720p_30 color:blue out=59 -consumer "avformat:$blue" vcodec=libx264 an=1 real_time=-1
+            if ($LASTEXITCODE -ne 0) { throw "Falha vídeo sintético azul" }
+          } finally { Pop-Location }
+          python tools/generate_mlt_fixture.py --output out/fixture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/create_mlt_integration_project.py --destination out/project.automake.json --background out/red.mp4 --overlay out/blue.mp4 --audio out/fixture/narration-tone.wav
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Executar exportação pelo próprio AutoMake C++/Qt
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
+          $output = Join-Path $env:GITHUB_WORKSPACE "out/automake-export.mp4"
+          & $exe --render-project $project $output $melt
+          if ($LASTEXITCODE -ne 0) { throw "AutoMake render falhou: $LASTEXITCODE" }
+          if (-not (Test-Path $output)) { throw "MP4 não foi criado" }
+          if ((Get-Item $output).Length -lt 1000) { throw "MP4 vazio ou incompleto" }
+      - name: Validar trilhas e duração com FFprobe
+        shell: pwsh
+        run: |
+          $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
+          $output = Join-Path $env:GITHUB_WORKSPACE "out/automake-export.mp4"
+          $details = (& $probe -v error -count_frames -show_entries "stream=codec_type,nb_read_frames" -show_entries "format=duration" -of json $output) | Out-String | ConvertFrom-Json
+          $types = @($details.streams | ForEach-Object { $_.codec_type })
+          if ($types -notcontains "video" -or $types -notcontains "audio") { throw "Faltam trilhas vídeo/áudio no MP4" }
+          $duration = [double]::Parse([string]$details.format.duration, [System.Globalization.CultureInfo]::InvariantCulture)
+          if ($duration -lt 2.7 -or $duration -gt 3.3) { throw "Duração incorreta: $duration" }
+          $video = $details.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
+          if ($video.nb_read_frames -and [int]$video.nb_read_frames -ne 90) { throw "Contagem de quadros incorreta: $($video.nb_read_frames)" }
+          Write-Host "AutoMake Qt exportou $duration segundos com $($video.nb_read_frames) quadros e vídeo+áudio."
+      - name: Publicar MP4 exportado pelo AutoMake
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMake-Qt-MLT-export-MP4
+          path: |
+            out/automake-export.mp4
+            out/project.automake.json
+          retention-days: 7
+          if-no-files-found: error
