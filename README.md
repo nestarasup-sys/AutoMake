@@ -118,3 +118,7 @@ Os controles básicos de edição (mover/aparar/excluir/desfazer/refazer) já es
 ### Versão compilada com edição básica
 
 A [execução Qt Windows 46837305710](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837305710) passou na compilação e no smoke de abertura e publicou o ZIP `AutoMake-Windows-prototipo` (até 16/12/2026). O [teste integrado de edição + render 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603) aprovou edição/undo/redo/reabertura e MP4 com áudio. A interface exige um `melt.exe` separado escolhido pelo usuário para renderizar. **Sem preview contínuo e sem drag/drop ainda.**
+
+### Continuação planejada depois desta entrega
+
+A [issue #5 — Player de preview e seeking](https://github.com/nestarasup-sys/AutoMake/issues/5) detalha a próxima implementação, baseada na exportação que já funciona. Também foi corrigido nos controles QML o passo de 1 segundo para usar o FPS racional de cada projeto, em vez de fixar 30 quadros; confirmar CI Windows da revisão em https://github.com/nestarasup-sys/AutoMake/actions antes de declarar essa última correção aprovada. Priorizar preview de vídeo e áudio, playhead, seeking preciso e, depois, drag-and-drop da timeline; manter `project.automake.json` como fonte editável e preservar placeholders.
