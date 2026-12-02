@@ -1,6 +1,6 @@
 # Prova de conceito MLT — render Windows sem código copiado do Shotcut
 
-**Estado em 02/12/2026:** o smoke test MLT com cor sólida gerou MP4 com sucesso. O teste com múltiplas faixas e áudio tem workflow próprio e deve ser julgado pelo resultado do CI, não apenas pela presença do XML.
+**Estado em 02/12/2026:** ambos os testes passaram: MP4 básico de cor sólida e composição externa MLT com **duas faixas de vídeo + uma faixa WAV**, verificada no GitHub Actions Windows. Isso ainda não está integrado ao editor Qt.
 
 ## Motivação
 
@@ -18,7 +18,7 @@ O pacote portátil oficial **Shotcut Windows x64 v26.11.15** contém um runtime 
 ## Execuções
 
 - **Render de cor sólida com `melt.exe`:** https://github.com/nestarasup-sys/AutoMake/actions/runs/46834362739 — sucesso, arquivo temporário `AutoMake-MLT-primeiro-MP4`.
-- **Pipeline ampliado:** [workflow mlt-render-probe.yml](../.github/workflows/mlt-render-probe.yml), com fixture de duas camadas + WAV gerado por `tools/generate_mlt_fixture.py`. Confirmar resultado mais recente em https://github.com/nestarasup-sys/AutoMake/actions .
+- **Pipeline multifaixa validado:** [execução 46834728409](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409) — sucesso, artefato `AutoMake-MLT-prova-3faixas` com MP4, XML e WAV; [workflow](../.github/workflows/mlt-render-probe.yml).
 
 ## Fixture multifaixa
 
@@ -40,7 +40,7 @@ O XML reflete o modelo MLT: producers -> playlists -> tractor/multitrack -> tran
 
 ## Próximo salto
 
-1. Fazer o teste multifaixa passar consistentemente em Windows.
+1. A prova multifaixa já passou. Acrescentar verificação precisa de duração/frames e codecs com ffprobe, em vez de somente stream-presence; testar também vídeo real.
 2. Adicionar `VideoEngineAdapter` C++ em `app/src` para encapsular o backend.
 3. Criar uma tradução determinística de um subconjunto do JSON AutoMake para um projeto MLT, sem execução de scripts arbitrários.
 4. Integrar preview, seek e export ao app Qt com UI de progresso.
