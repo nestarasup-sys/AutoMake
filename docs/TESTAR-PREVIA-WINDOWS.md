@@ -15,3 +15,5 @@ Anote versão/commit do pacote, Windows, CPU/GPU, erro, etapa e se o áudio era 
 
 ## Verificação técnica
 `BINARY-INVENTORY.json` registra caminhos relativos, tamanho, SHA-256 e metadados de DLLs/EXEs. `SHA256SUMS.txt` acompanha o ZIP. A compilação verifica a inicialização do executável empacotado com o PATH do Qt de desenvolvimento removido e importa a demonstração. Isso ainda **não equivale** a um teste em Windows 11 limpo, não prova todas as dependências redistribuíveis e não encerra a auditoria de licenças. Materiais de licença disponíveis na instalação Qt são copiados, quando presentes; precisam ser revisados antes de release pública estável.
+
+A configuração local `qt.conf` aponta para plugins e módulos QML do próprio pacote; o plugin offscreen é incluído para o smoke headless, enquanto a interface normal usa qwindows. Referências oficiais: [Qt deployment Windows 6.8](https://doc.qt.io/qt-6.8/windows-deployment.html) e [qt.conf](https://doc.qt.io/qt-6/qt-conf.html). A primeira tentativa isolada expirou; a correção precisa passar em novo CI.
