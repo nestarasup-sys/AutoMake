@@ -5,12 +5,14 @@
 #include <QDebug>
 #include "ProjectController.h"
 #include "VideoEngineAdapter.h"
+#include "FramePreviewAdapter.h"
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     QGuiApplication::setOrganizationName("AutoMake");
     QGuiApplication::setApplicationName("AutoMake");
     VideoEngineAdapter videoEngine;
+    FramePreviewAdapter framePreview;
 
     // Modo de integração CI: conversão projeto JSON -> XML MLT -> export MP4 real.
     // Sem janela QML, sem shell e com timeout; pode ser usado com projetos locais.
@@ -46,6 +48,36 @@ int main(int argc, char **argv) {
         }
         return 17;
     }
+    const int previewCli = args.indexOf("--preview-frame");
+    if (previewCli != -1) {
+        if (args.size() != previewCli + 5) {
+            qCritical() << "Uso: --preview-frame <project.json> <output.png> <frame> <melt.exe>";
+            return 31;
+        }
+        bool ok = false;
+        const int frame = args.at(previewCli + 3).toInt(&ok);
+        if (!ok) return 32;
+        QObject::connect(&framePreview, &FramePreviewAdapter::frameReady,
+                         &app, [&app](int f, const QString &path) {
+            qInfo() << "Frame preview gerado:" << f << path;
+            app.exit(0);
+        });
+        QObject::connect(&framePreview, &FramePreviewAdapter::frameFailed,
+                         &app, [&app](const QString &message) {
+            qCritical() << "Preview falhou:" << message;
+            app.exit(1);
+        });
+        if (!framePreview.requestFrame(args.at(previewCli + 1), args.at(previewCli + 4),
+                                       frame, args.at(previewCli + 2)))
+            return 33;
+        QTimer::singleShot(60000, &app, [&app, &framePreview]() {
+            if (!framePreview.busy()) return;
+            qCritical() << "Timeout do preview";
+            framePreview.cancel();
+            app.exit(34);
+        });
+        return app.exec();
+    }
     const int cli = args.indexOf("--render-project");
     if (cli != -1) {
         if (args.size() != cli + 4) {
@@ -77,6 +109,7 @@ int main(int argc, char **argv) {
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("projectController", &project);
     engine.rootContext()->setContextProperty("videoEngine", &videoEngine);
+    engine.rootContext()->setContextProperty("framePreview", &framePreview);
     engine.loadFromModule("AutoMake", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     if (args.contains("--smoke-test")) {
