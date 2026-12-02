@@ -2,7 +2,7 @@
 
 Editor de vídeo automatizado por instruções JSON, com projeto editável e foco inicial em **Windows 11 / AMD Ryzen + Radeon**.
 
-> **Status atual: protótipo de arquitetura e importação.** O projeto ainda não reproduz nem renderiza vídeos, e a interface Qt/C++ ainda não foi compilada em Windows. Não é um editor pronto para uso.
+> **Status atual: protótipo de arquitetura e importação.** O projeto ainda não reproduz nem renderiza vídeos, e a interface Qt/C++ já compilou e passou por smoke test no CI Windows, mas ainda sem motor de vídeo. Não é um editor pronto para uso.
 
 ## Objetivo
 
@@ -27,7 +27,7 @@ python tools/automake_import.py examples/peixes-desaparecidos.json --media-dir e
 
 O projeto importado será salvo como `AutoMakeProjects/Demo/project.automake.json`, com avisos quando arquivos de mídia não forem encontrados.
 
-## Construção Qt (não validada em Windows)
+## Construção Qt (compilação CI Windows validada, teste no PC do usuário pendente)
 
 Requisitos: MSVC C++20, CMake 3.21+, Qt 6.5+ (Core, Gui, Qml, Quick, Quick Controls 2).
 
@@ -36,7 +36,7 @@ cmake -S app -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="C:/
 cmake --build build --config Release
 ```
 
-O caminho do Qt deve ser ajustado à instalação local. O motor libopenshot ainda precisa ser avaliado; MLT é alternativa.
+O caminho do Qt deve ser ajustado à instalação local. O motor MLT é o primeiro candidato a ser integrado; libopenshot será o concorrente/alternativa. Ambos ainda precisam de provas de renderização.
 
 ## Estado e próximos passos
 
@@ -82,3 +82,19 @@ Com Git instalado no Windows, pode-se baixar o código oficial (sem compilá-lo)
 ```
 
 O script coloca os repositórios em `external/` e preserva suas respectivas licenças; os clones não são enviados para o GitHub do AutoMake.
+
+## Continuidade entre chats e reutilização da comunidade
+
+**Leia primeiro:** [AGENTS.md](AGENTS.md) e [handoff/CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md), com prompt completo de sucessão. Mantenha esses arquivos atualizados após cada entrega.
+
+O [catálogo versionado de 22 fontes](deps/dependencies.lock.json) possui refs e commits fixados, em grupos `core`, `media`, `graphics`, `ai` e uma ferramenta 3D pesada excluída por padrão. [Guia de dependências e licenças](docs/DEPENDENCIAS-E-REUSO.md) e [GitHub Actions de downloads](.github/workflows/dependency-bundles.yml).
+
+Para conferir ou baixar as fontes **sem executar nem integrar os códigos**:
+
+```powershell
+python tools/manage_dependencies.py validate
+python tools/manage_dependencies.py list
+python tools/manage_dependencies.py download --group core --destination external
+```
+
+`external/` é ignorado pelo Git. Pacotes temporários de código-fonte podem ser baixados na guia [Actions](https://github.com/nestarasup-sys/AutoMake/actions) **somente após a execução terminar com sucesso**. Licenças do upstream permanecem aplicáveis.
