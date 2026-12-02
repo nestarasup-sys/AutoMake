@@ -98,3 +98,13 @@ python tools/manage_dependencies.py download --group core --destination external
 ```
 
 `external/` é ignorado pelo Git. Pacotes temporários de código-fonte podem ser baixados na guia [Actions](https://github.com/nestarasup-sys/AutoMake/actions) **somente após a execução terminar com sucesso**. Licenças do upstream permanecem aplicáveis.
+
+## Marcos verificados de 02/12/2026
+
+- [Catálogo `deps/dependencies.lock.json`](deps/dependencies.lock.json) com 22 ferramentas e pins de commit SHA.
+- [GitHub Actions — 21 fontes baixadas em quatro pacotes](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139), disponíveis em *Artifacts* até 09/12/2026; Blender excluído do clone automático por volume. Os pacotes são apenas **código-fonte** e não bibliotecas incorporadas ao programa.
+- [GitHub Actions — render MLT de duas faixas de vídeo + uma faixa WAV](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409), MP4 gerado com sucesso e trilhas `video`/`audio` confirmadas pelo `ffprobe`. É uma prova com motor externo, **não** exportação dentro da interface AutoMake.
+- **30 testes Python passaram** no CI Windows/Linux, além da compilação e smoke test da UI Qt no Windows.
+- [Guia de composição MLT](docs/MLT_POC.md) e [inventário de dependências](docs/DEPENDENCIAS-E-REUSO.md).
+
+Para retomar em outro chat, leia [AGENTS.md](AGENTS.md) e [CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md). A prioridade técnica é implementar `VideoEngineAdapter` e conectar MLT ao Qt.
