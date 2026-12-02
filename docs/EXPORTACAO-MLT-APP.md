@@ -70,3 +70,7 @@ O teste acima **não** comprova que a pré-visualização interativa já funcion
 ## Evidência de integração nativa aprovada
 
 A execução [46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) concluiu com sucesso todas as etapas: compilou Qt/C++, verificou checksum do runtime MLT, gerou ativos de teste, exportou através do **AutoMake.exe** e confirmou no FFprobe 90 frames, vídeo + áudio, duração de **3,008 segundos**. Artefato temporário `AutoMake-Qt-MLT-export-MP4`. Isso valida o primeiro caminho de exportação, não o preview ou recursos animados avançados.
+
+## Edição persistente integrada com export (teste 46837310603)
+
+A workflow do aplicativo moveu o clipe `overlay` do quadro 30 para 25 usando o controlador C++, desfez/refez a ação, verificou persistência ao reabrir `project.automake.json` e exportou MP4 a partir do projeto editado. [Execução aprovada](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603). A UI dispõe de botões para mover/aparar/excluir e de desfazer/refazer, mas não tem ainda drag/drop de clipes nem preview ao vivo.
