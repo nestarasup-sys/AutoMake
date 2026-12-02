@@ -11,6 +11,7 @@
 #include "PreviewProxyService.h"
 #include "PlaybackSmoke.h"
 #include "MltRuntimePath.h"
+#include "RuntimeSetup.h"
 #include <QFile>
 #include <QTemporaryDir>
 #ifdef AUTOMAKE_GUI_TESTS
@@ -35,6 +36,27 @@ int main(int argc, char **argv) {
             std::fputc('\n', stderr);
             std::fflush(stderr);
         });
+    }
+    const int setupCli = args.indexOf("--runtime-install-smoke");
+    if (setupCli != -1) {
+        if (args.size() != setupCli + 3) return 161;
+        QTemporaryDir wrong;
+        if (!wrong.isValid()) return 162;
+        QFile fake(wrong.filePath("invalid.zip"));
+        if (!fake.open(QIODevice::WriteOnly) || fake.write("invalid", 7) != 7) return 163;
+        fake.close();
+        RuntimeSetup installer(nullptr, args.at(setupCli+2));
+        if (installer.installArchive(fake.fileName()) || installer.busy() || !installer.status().contains("SHA-256")) return 164;
+        QObject::connect(&installer, &RuntimeSetup::installed, &app, [&](const QString &path) {
+            qInfo() << "Runtime oficial preparado:" << path;
+            app.exit(validatedMltRuntimePath(path).isEmpty() ? 165 : 0);
+        });
+        QObject::connect(&installer, &RuntimeSetup::failed, &app, [&](const QString &error) {
+            qCritical() << error; app.exit(166);
+        });
+        if (!installer.installArchive(args.at(setupCli+1))) return 167;
+        QTimer::singleShot(180000, &app, [&]() { installer.cancel(); app.exit(168); });
+        return app.exec();
     }
     if (args.contains("--runtime-path-smoke")) {
         QTemporaryDir folder;
@@ -372,6 +394,7 @@ int main(int argc, char **argv) {
     }
 
     ProjectController project;
+    RuntimeSetup runtimeSetup;
     PreviewProxyService proxyPreview;
 #ifdef AUTOMAKE_GUI_TESTS
     QTemporaryDir timelineFixture;
@@ -382,6 +405,7 @@ int main(int argc, char **argv) {
     QObject::connect(&project, &ProjectController::projectChanged, &framePreview, &FramePreviewAdapter::invalidate);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("projectController", &project);
+    engine.rootContext()->setContextProperty("runtimeSetup", &runtimeSetup);
     engine.rootContext()->setContextProperty("videoEngine", &videoEngine);
     engine.rootContext()->setContextProperty("framePreview", &framePreview);
     engine.rootContext()->setContextProperty("proxyPreview", &proxyPreview);
