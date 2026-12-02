@@ -18,6 +18,12 @@ ApplicationWindow {
     property string importPath: ""
     property string errorPopupMessage: ""
     property bool showingEditor: projectController.title.length > 0
+    function tryEdit(ok) {
+        if (!ok) {
+            window.errorPopupMessage = projectController.error
+            errorPopup.open()
+        }
+    }
 
     FileDialog {
         id: scriptFile
@@ -167,9 +173,19 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Label {
-                        text: "Timeline — estrutura importada (visualização, ainda não arrastável)"
+                        text: "Timeline — mover, aparar, excluir e desfazer (arrastar em desenvolvimento)"
                         color: foreground
                         Layout.fillWidth: true
+                    }
+                    Button {
+                        text: "Desfazer"
+                        enabled: projectController.canUndo
+                        onClicked: window.tryEdit(projectController.undoEdit())
+                    }
+                    Button {
+                        text: "Refazer"
+                        enabled: projectController.canRedo
+                        onClicked: window.tryEdit(projectController.redoEdit())
                     }
                     Button {
                         text: videoEngine.busy ? "Exportando..." : "Exportar MP4"
@@ -214,6 +230,7 @@ ApplicationWindow {
                                 text: modelData.id + " (" + modelData.type + ")"
                                 color: foreground
                                 Layout.fillWidth: true
+                                elide: Text.ElideRight
                             }
                             Text {
                                 text: "Quadro " + modelData.timelineStartFrame + " · " + modelData.durationFrames + "q"
@@ -222,6 +239,26 @@ ApplicationWindow {
                             Text {
                                 text: modelData.status === "missing" ? "⚠ MÍDIA AUSENTE" : "OK"
                                 color: modelData.status === "missing" ? "#f3b655" : "#68c5a0"
+                            }
+                            Button {
+                                text: "◀ 1s"
+                                onClicked: window.tryEdit(projectController.shiftClip(modelData.id, -30))
+                            }
+                            Button {
+                                text: "1s ▶"
+                                onClicked: window.tryEdit(projectController.shiftClip(modelData.id, 30))
+                            }
+                            Button {
+                                text: "− 1s"
+                                onClicked: window.tryEdit(projectController.trimClip(modelData.id, -30))
+                            }
+                            Button {
+                                text: "+ 1s"
+                                onClicked: window.tryEdit(projectController.trimClip(modelData.id, 30))
+                            }
+                            Button {
+                                text: "Excluir"
+                                onClicked: window.tryEdit(projectController.deleteClip(modelData.id))
                             }
                         }
                     }
