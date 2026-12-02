@@ -1,5 +1,11 @@
 # AGENTS.md — Instruções para agentes e próximos chats
 
+## Continuação — prévia portátil e relink integral (02/12/2026)
+
+- A [PR #18](https://github.com/nestarasup-sys/AutoMake/pull/18) passou no [CI 46859579027](https://github.com/nestarasup-sys/AutoMake/actions/runs/46859579027), inclusive inicialização/importação do pacote isolado do PATH de desenvolvimento, ZIP temporário com demo de 6s e inventário de binários. Sincronizada com main em [18c4d1a2](https://github.com/nestarasup-sys/AutoMake/commit/18c4d1a23fcd5b39d014566848584016335bc14d). Python e CodeQL aprovados nessa revisão; [CI portátil 46860461758](https://github.com/nestarasup-sys/AutoMake/actions/runs/46860461758) ainda em andamento na consulta. Não mergeada.
+- Enquanto o CI roda, foi criada [PR #19](https://github.com/nestarasup-sys/AutoMake/pull/19), [18d27ccf](https://github.com/nestarasup-sys/AutoMake/commit/18d27ccf955d06136ffcc7d4886c87986ea9d1c3): smoke C++ de relink verifica propriedades de todos os clipes, avisos, undo/redo e reabertura; novo teste importa montagem de 6s com sete placeholders, reconecta mídia original e exporta/valida 1080p H.264/AAC. [Integração 46860682435](https://github.com/nestarasup-sys/AutoMake/actions/runs/46860682435) e [build 46860682792](https://github.com/nestarasup-sys/AutoMake/actions/runs/46860682792) em andamento. Não é teste manual da GUI.
+- **9/23 gates permanecem comprovados.** Próxima ação: verificar logs #18 e #19, corrigir falhas e integrar uma por vez se aprovadas, garantindo que não sobrescrevam mudanças da main; gerar pacote integrado e seguir [aceite manual Windows](https://github.com/nestarasup-sys/AutoMake/blob/main/docs/ACEITE-MANUAL-WINDOWS.md). Sem fechar gates de áudio, arrasto, relink ou documentário real sem evidência. MLT externo e auditoria de distribuição continuam pendentes.
+
 ## Fechamento da rodada — 02/12/2026
 
 - PR #16 mergeada em [0a6b5954](https://github.com/nestarasup-sys/AutoMake/commit/0a6b5954f499129d39072a615d25cdbdaf7bc836): recuperação de revisão anterior, proteção contra reimportação e alteração externa; [CI integrado 46859309562](https://github.com/nestarasup-sys/AutoMake/actions/runs/46859309562) e build Windows 46859309731 aprovados. Backup de uma revisão, teste de interrupção abrupta e diálogo manual ainda necessários.
