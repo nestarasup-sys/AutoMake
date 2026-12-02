@@ -10,8 +10,8 @@
 - [x] Compilação e smoke test de Qt/MSVC no CI Windows (teste manual no PC ainda pendente)
 - [ ] Spike MLT para reprodução, seek, faixas, áudio e exportação MP4
 - [ ] Benchmark libopenshot como concorrente/alternativa ao MLT
-- [ ] Timeline editável: seleção, arrastar, aparar, desfazer/refazer
-- [ ] Salvamento confiável, autosave e recuperação
+- [ ] Timeline visual arrastável (já existem mover/aparar por botões, excluir, undo/redo e salvamento testados)
+- [ ] Autosave periódico e recuperação (gravação atômica a cada edição básica já implementada)
 - [ ] Catálogo de mídias SQLite, miniaturas, proxies e relink
 - [ ] Textos, gráficos, transições e keyframes 2D
 - [ ] Narração local e sincronização com cenas
@@ -55,3 +55,13 @@ A integração com libopenshot/MLT só será declarada concluída após os teste
 - [x] Confirmar sucesso de todos os grupos no GitHub Actions: 21 fontes, quatro pacotes por 7 dias
 - [x] Testar motor MLT externo no Windows: MP4 básico + composição de 2 faixas e áudio
 - [ ] Integrar motor MLT ao aplicativo AutoMake e validar preview/export reais
+
+## Marco de integração C++/Qt/MLT (02/12/2026)
+
+- [x] Render MP4 pelo próprio AutoMake.exe com 2 faixas e áudio; 90 quadros em 3,008s via [CI 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757)
+- [x] Edição de clipes com movimento, trim, exclusão, undo/redo e salvamento automático em cada edição
+- [x] Teste integrado Windows com mover quadro 30->25, undo, redo, reabertura e export MP4: [CI 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603)
+- [x] Smoke UI e empacotamento [CI Qt 46837305710](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837305710)
+- [ ] Visualização ao vivo e seeking em quadros com o motor real
+- [ ] Arrastar, soltar e editar com mouse diretamente na timeline
+- [ ] Exportar textos, gráficos e animações 2D/3D conforme roteiro
