@@ -17,7 +17,7 @@ class VideoEngineAdapter final : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(QString lastOutput READ lastOutput NOTIFY stateChanged)
-    Q_PROPERTY(QString meltPath READ meltPath WRITE setMeltPath NOTIFY stateChanged)
+    Q_PROPERTY(QString meltPath READ meltPath NOTIFY stateChanged)
 public:
     explicit VideoEngineAdapter(QObject *parent = nullptr);
     ~VideoEngineAdapter() override;
