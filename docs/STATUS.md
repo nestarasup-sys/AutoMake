@@ -2,6 +2,17 @@
 
 **Atualizado em 02/12/2026.** Este documento registra somente resultados observados no repositório e no GitHub Actions. Não confundir código-fonte baixado, teste de um motor externo, e funcionalidade já integrada ao aplicativo.
 
+## Situação verificada em 02/12/2026 — auditoria e integração de documentários
+
+- Auditoria de **47 arquivos anteriores** com inventário de riscos e prioridades: [relatório integral](AUDITORIA-INTEGRAL-2026-12-02.md). O repositório já cresceu após a auditoria.
+- **Preview por quadro MLT + timeline gráfica:** `FramePreviewAdapter` solicita PNGs de uma composição real, `TimelinePanel.qml` mostra faixas, cursor, zoom e arrasto horizontal de clipes com `shiftClip`. O [CI Windows 46839275588](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839275588) comprovou quadros 0 e 45 diferentes, ambos 640×360, e export MP4. A compilação/smoke da interface passou no [CI 46839237898](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839237898). **Arrastar com mouse ainda requer validação manual. Não há playback contínuo com áudio.**
+- **Texto no vídeo:** o produtor `qtext` do MLT agora traduz `type:"text"` com cor, fonte e propriedade de animação `fade-in`. O [CI 46839867684](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839867684) verificou PNG com título no quadro 20 e MP4 final com vídeo/áudio. A fluidez do fade-in não foi medida visualmente.
+- **Narração importada:** Python e C++ criam automaticamente clipe de áudio a partir de `narration.assetId`, sem duplicar voz explícita. O [CI 46840469465](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465) importou o exemplo Peixes desaparecidos pelo aplicativo C++, conferiu 4 clipes/3 avisos e exportou o roteiro com placeholders.
+- **Schema:** uso opcional de `jsonschema==4.26.0` MIT só no CI; [47 testes Python aprovados](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840707890), Python 3.11/3.13, Windows/Linux. A aplicação continua offline e o importador não precisa dessa biblioteca para funcionar.
+- **Ainda falta:** tocar vídeo/áudio em tempo real dentro do editor; acabamento do arraste e trim por alças, transições, gráficos/shape, câmera 3D, TTS local, aceleração AMD real, auditoria de licenças e instalador distribuível.
+
+**Próximos passos reais:** desenvolver playback/seek eficiente sem iniciar novo processo MLT a cada quadro; validar drag com mouse num PC Windows; criar shapes/gráficos animados e posicionamento de texto; melhorar sincronismo da narração e editor de legendas; endurecer schema e validação C++/Python.
+
 ## Marco novo de integração C++/Qt/MLT — 02/12/2026
 
 **EXPORTAÇÃO MP4 PELO PRÓPRIO AUTOMAKE VALIDADA:** [execução GitHub Actions 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) concluiu com sucesso após correção do executor Windows para aguardar processo GUI. O próprio `AutoMake.exe --render-project` leu `project.automake.json`, converteu via `MltProjectWriter` em XML MLT, lançou `melt.exe` via `QProcess` sem shell e gerou MP4 com vídeo e áudio. O FFprobe contou **90 quadros, 3,008 segundos e faixas video/audio**. Artefato temporário `AutoMake-Qt-MLT-export-MP4` na execução (validade 7 dias). Isso é diferente da antiga prova MLT externa e é o primeiro render executado **pela aplicação**.
@@ -46,9 +57,9 @@ O MLT usado nessas provas veio do **runtime Shotcut v26.11.15** (pacote Windows 
 
 ## Ainda não implementado
 
-- Player/preview contínuo dentro do AutoMake e integração nativa por linkagem MLT/libopenshot. **Exportação MP4 inicial pelo adaptador de processo externo já funciona**; efeitos e funções completas pendentes.
+- Reprodução/preview **contínuo** com áudio e integração MLT por linkagem nativa: hoje há preview por PNG sob demanda e exportação via processo externo.
 - Composição de 2 ou mais faixas e narração sincronizada **no AutoMake**. Prova externa MLT de três faixas e áudio já passou, mas ainda não está integrada ao aplicativo.
-- Timeline visual drag-and-drop, cortes avançados, autosave periódico e recuperação. Mover/aparar por botões e undo/redo com salvamento já estão implementados.
+- Ergonomia e testes manuais da timeline de arrasto, cortes avançados, autosave periódico e recuperação. Movimento horizontal por mouse e undo/redo já estão implementados.
 - SQLite, thumbnails, indexação inteligente, cache de proxies e relink por UI.
 - Animações completas 2D/3D, presets, TTS local, legendas automáticas e reconhecimento de fala integrado.
 - Aceleração AMD verificada no PC do usuário, render 4K, distribuição final/instalador.
