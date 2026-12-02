@@ -1,5 +1,12 @@
 # Política de prévia, beta e release — AutoMake
 
+## Última verificação prática da entrega — 02/12/2026
+
+**Prévia Windows real publicada pelo CI:** [execução 46842605620](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842605620) **aprovada**, 52 testes Python + compilação Qt/MSVC + smoke de GUI + ZIP portátil `AutoMake-preview-Windows`, ~35 MB, com SHA256SUMS e aviso de dependências. O artefato expira em **16/12/2026**. **Não** contém runtime MLT, não é beta nem release 1.0.
+
+Plano definitivo: [execução até v1.0](PLANO_ENTREGA_AUTOMAKE.md), [gates verificáveis](../planning/marcos.json), [ADR playback](ADR-002-PLAYER-PREVIEW.md). CI de gates [46842363475](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842363475) aprovado; F0 3/3, F1 2/5, F2 1/5, F3 0/5, F4 0/5. **Próximo trabalho técnico exato:** [#7 playback com áudio](https://github.com/nestarasup-sys/AutoMake/issues/7), seguido de relink GUI e documentário de 3 minutos. Status de CodeQL Python deve ser conferido no [Actions](https://github.com/nestarasup-sys/AutoMake/actions), não presumido.
+
+
 ## Antes de cada prévia
 Execute `python tools/release_health.py`: relatório honesto de gates. Abra **Actions → Preparar prévia Windows (manual) → Run workflow**. O CI compila Qt no Windows, executa Python e smoke QML, prepara ZIP com arquivos do Qt, licença e aviso de **melt.exe externo**, gera SHA256 e publica artefato temporário. **Não é v1.0 e não contém MLT**.
 
