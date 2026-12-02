@@ -1,0 +1,24 @@
+# Estado real do AutoMake
+
+## Implementado como protótipo
+- Estrutura C++20/Qt6/QML, tela inicial, temas claro/escuro, lista de projetos e visualização de clipes.
+- Importação JSON em C++ (ainda sem compilação real validada).
+- Importador Python com validação de IDs, tipos e caminhos, projeto editável JSON e placeholders.
+- Testes automatizados Python (9 casos locais aprovados antes da publicação).
+- Exemplo de documentário sobre peixes e schema inicial.
+- GitHub Actions para testes do importador em Windows e Linux.
+
+## Não implementado
+- Renderização e player reais, motor libopenshot/MLT, composição de múltiplas faixas.
+- Timeline drag-and-drop, undo/redo, autosave, thumbnails e indexação.
+- TTS local, animações 2D/3D completas, exportação MP4, instalador Windows.
+- Prova de conceito e benchmark em GPU AMD.
+- Schema completo e paridade total das validações Python/C++.
+
+## Estratégia
+Prioridade 1: validar build C++/Qt e workflow de testes.
+Prioridade 2: integrar libopenshot ou MLT em um adaptador com testes de reprodução/exportação.
+Prioridade 3: evoluir a timeline e a importação com persistência e edição real.
+
+Arquitetura: https://docs.google.com/document/d/1nZPJsqGHayy2Q8R7A61ArSywE0VS-GuWjg_IcJx7Arc/edit
+Requisitos: https://docs.google.com/document/d/1Rf1AXiQcbN2J7S4IFO_GMjhf1UR35rbPcsioLd-Yr6E/edit
