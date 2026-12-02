@@ -1,6 +1,6 @@
 # Exportação MP4 experimental pelo AutoMake (C++/Qt + MLT)
 
-**Status:** implementação inicial conectada à interface Qt. A disponibilidade e qualidade de renderização devem ser avaliadas pelos resultados mais recentes do [teste de integração Windows](https://github.com/nestarasup-sys/AutoMake/actions/workflows/mlt-app-integration.yml). Não é um editor completo.
+**Status:** implementação inicial conectada à interface Qt, com **primeira exportação MP4 aprovada no CI Windows em 02/12/2026**. A disponibilidade e qualidade de renderização devem ser avaliadas pelos resultados mais recentes do [teste de integração Windows](https://github.com/nestarasup-sys/AutoMake/actions/workflows/mlt-app-integration.yml). Não é um editor completo.
 
 ## Arquitetura da exportação
 
@@ -66,3 +66,7 @@ O teste acima **não** comprova que a pré-visualização interativa já funcion
 3. Criar monitor de preview e seeking por frames do mesmo backend.
 4. Introduzir modelo de timeline editável com drag-and-drop, undo/redo e salvamento.
 5. Renderizar textos, animações e gráficos com qualidade comparável entre preview e exportação.
+
+## Evidência de integração nativa aprovada
+
+A execução [46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) concluiu com sucesso todas as etapas: compilou Qt/C++, verificou checksum do runtime MLT, gerou ativos de teste, exportou através do **AutoMake.exe** e confirmou no FFprobe 90 frames, vídeo + áudio, duração de **3,008 segundos**. Artefato temporário `AutoMake-Qt-MLT-export-MP4`. Isso valida o primeiro caminho de exportação, não o preview ou recursos animados avançados.
