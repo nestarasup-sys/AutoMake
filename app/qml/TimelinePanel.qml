@@ -12,6 +12,22 @@ Item {
     property int playheadFrame: 0
     property string selectedClipId: ""
     property real pixelsPerFrame: 3
+    readonly property real fitPixelsPerFrame: Math.min(8, Math.max(0.0001,
+        (Math.max(1, scroller.width - 80)) / Math.max(1, controller.totalFrames)))
+    onProjectFileChanged: {
+        selectedClipId = ""
+        playheadFrame = 0
+        scroller.contentX = 0
+        scroller.contentY = 0
+    }
+    Connections {
+        target: root.controller
+        function onProjectChanged() {
+            root.playheadFrame = Math.min(root.playheadFrame, Math.max(0, controller.totalFrames - 1))
+            if (root.selectedClipId && !controller.clips.some(function(clip) { return clip.id === root.selectedClipId }))
+                root.selectedClipId = ""
+        }
+    }
     property int laneHeight: 50
     property color textColor: "#f3f4f7"
     signal editFailed(string message)
@@ -77,11 +93,17 @@ Item {
             }
             Label { text: "Zoom"; color: root.textColor }
             Slider {
-                from: 0.7
+                from: Math.min(0.7, root.fitPixelsPerFrame)
                 to: 8
                 value: root.pixelsPerFrame
                 Layout.preferredWidth: 105
                 onMoved: root.pixelsPerFrame = value
+            }
+            Button {
+                objectName: "timeline-fit"
+                text: "Ajustar"
+                enabled: controller.totalFrames > 0
+                onClicked: { root.pixelsPerFrame = root.fitPixelsPerFrame; scroller.contentX = 0 }
             }
         }
         Rectangle {
@@ -98,6 +120,8 @@ Item {
                 contentWidth: Math.max(width, controller.totalFrames * root.pixelsPerFrame + 80)
                 contentHeight: Math.max(height, controller.laneCount * root.laneHeight + 5)
                 boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 Repeater {
                     model: controller.laneCount
                     delegate: Rectangle {
@@ -121,6 +145,7 @@ Item {
                     model: controller.clips
                     delegate: Rectangle {
                         id: clipBlock
+                        objectName: "timeline-clip-" + modelData.id
                         property real dragX: 0
                         property real dragY: 0
                         property real trimX: 0
@@ -169,6 +194,7 @@ Item {
                             onDoubleClicked: root.seek(modelData.timelineStartFrame)
                         }
                         Rectangle {
+                            objectName: "timeline-trim-" + modelData.id
                             anchors.right: parent.right
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
