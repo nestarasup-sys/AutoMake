@@ -13,17 +13,18 @@ class ImporterTests(unittest.TestCase):
 
     def test_missing_media_preserved(self):
         result = make_project(self.sample, [])
-        self.assertEqual(len(result["clips"]), 3)
-        self.assertEqual(len(result["warnings"]), 2)
-        self.assertEqual([c['status'] for c in result['clips']], ['missing', 'ready', 'missing'])
-        self.assertEqual(result['clips'][2]['timelineStartFrame'], 30)
+        self.assertEqual(len(result["clips"]), 4)
+        self.assertEqual(len(result["warnings"]), 3)
+        self.assertEqual({c['id']: c['status'] for c in result['clips']},
+                         {'river':'missing', 'fish':'missing', 'caption':'ready', '__narration__':'missing'})
+        self.assertEqual(next(x for x in result['clips'] if x['id']=='fish')['timelineStartFrame'], 30)
 
     def test_found_media(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "rio.mp4").write_bytes(b"test")
             result = make_project(self.sample, [tmp])
             self.assertEqual(result['clips'][0]['status'], 'ready')
-            self.assertEqual(len(result['warnings']), 1)
+            self.assertEqual(len(result['warnings']), 2)
 
     def test_no_parent_escape(self):
         with tempfile.TemporaryDirectory() as tmp:
