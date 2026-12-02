@@ -1,5 +1,6 @@
 #include "VideoEngineAdapter.h"
 #include "MltProjectWriter.h"
+#include "MltRuntimePath.h"
 
 #include <QDir>
 #include <QFile>
@@ -18,8 +19,8 @@ QString localPath(const QString &input) {
 
 VideoEngineAdapter::VideoEngineAdapter(QObject *parent)
     : QObject(parent), m_settings("AutoMake", "AutoMake") {
-    m_meltPath = m_settings.value("meltPath").toString();
-    m_status = "Escolha melt.exe e um projeto para exportar.";
+    m_meltPath = validatedMltRuntimePath(m_settings.value("meltPath").toString());
+    m_status = m_meltPath.isEmpty() ? "Escolha melt.exe de uma instalação confiável." : "Motor configurado. Abra um projeto para exportar.";
     m_process.setProcessChannelMode(QProcess::MergedChannels);
     connect(&m_process, &QProcess::readyRead, this, [this]() {
         m_logTail += QString::fromLocal8Bit(m_process.readAll());
@@ -77,11 +78,24 @@ void VideoEngineAdapter::failure(const QString &message) {
     m_tempDir.reset();
     emit renderFailed(message);
 }
-void VideoEngineAdapter::setMeltPath(const QString &path) {
-    if (m_busy) return;
-    m_meltPath = localPath(path);
+bool VideoEngineAdapter::setMeltPath(const QString &path) {
+    if (m_busy) {
+        m_error = "Aguarde a exportação terminar antes de trocar o motor.";
+        emit stateChanged();
+        return false;
+    }
+    const auto valid = validatedMltRuntimePath(path);
+    if (valid.isEmpty()) {
+        m_error = "Escolha um melt.exe local, existente e legível de uma instalação confiável.";
+        emit stateChanged();
+        return false;
+    }
+    m_meltPath = valid;
     m_settings.setValue("meltPath", m_meltPath);
+    m_error.clear();
+    m_status = "Motor MLT configurado.";
     emit stateChanged();
+    return true;
 }
 bool VideoEngineAdapter::renderProject(const QString &projectFile,
                                        const QString &outputFile) {
@@ -90,8 +104,9 @@ bool VideoEngineAdapter::renderProject(const QString &projectFile,
     m_logTail.clear();
     const QString source = localPath(projectFile);
     const QString output = localPath(outputFile);
-    const QFileInfo melt(m_meltPath);
-    if (!melt.exists() || !melt.isFile()) {
+    const auto validMelt = validatedMltRuntimePath(m_meltPath);
+    const QFileInfo melt(validMelt);
+    if (validMelt.isEmpty()) {
         failure("Selecione o executável melt.exe de uma instalação MLT/Shotcut confiável.");
         return false;
     }

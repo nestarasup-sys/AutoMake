@@ -88,8 +88,16 @@ ApplicationWindow {
     FileDialog {
         id: meltFile
         title: "Selecione melt.exe da sua instalação MLT/Shotcut"
-        nameFilters: ["Executável MLT (melt.exe)", "Executáveis (*.exe)"]
-        onAccepted: { proxyPreview.invalidate(); framePreview.invalidate(); videoEngine.setMeltPath(selectedFile.toString()) }
+        nameFilters: ["Executável MLT (melt.exe)"]
+        onAccepted: {
+            if (videoEngine.setMeltPath(selectedFile.toString())) {
+                proxyPreview.invalidate()
+                framePreview.invalidate()
+            } else {
+                window.errorPopupMessage = videoEngine.error
+                errorPopup.open()
+            }
+        }
     }
     FileDialog {
         id: relinkFile
@@ -219,7 +227,7 @@ ApplicationWindow {
             }
             Button { text: "Importar JSON"; onClicked: scriptFile.open() }
             Button { text: "Abrir projeto"; onClicked: openProjectFile.open() }
-            Button { text: "Configurar MLT"; onClicked: meltFile.open() }
+            Button { text: "Configurar MLT"; enabled: !videoEngine.busy && !proxyPreview.busy && !framePreview.busy; onClicked: meltFile.open() }
             Switch {
                 checked: projectController.darkTheme
                 text: checked ? "Escuro" : "Claro"
