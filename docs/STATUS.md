@@ -1,40 +1,52 @@
-# Estado real do AutoMake
+# STATUS REAL — AutoMake
 
-## Implementado como protótipo
-- Estrutura C++20/Qt6/QML, tela inicial, temas claro/escuro, lista de projetos e visualização de clipes.
-- Importação JSON em C++ (ainda sem compilação real validada).
-- Importador Python com validação de IDs, tipos e caminhos, projeto editável JSON e placeholders.
-- Testes automatizados Python (9 casos locais aprovados antes da publicação).
-- Exemplo de documentário sobre peixes e schema inicial.
-- GitHub Actions para testes do importador em Windows e Linux.
+**Atualizado em 02/12/2026.** Este documento registra somente resultados observados no repositório e no GitHub Actions. Não confundir código-fonte baixado, teste de um motor externo, e funcionalidade já integrada ao aplicativo.
 
-## Não implementado
-- Renderização e player reais, motor libopenshot/MLT, composição de múltiplas faixas.
-- Timeline drag-and-drop, undo/redo, autosave, thumbnails e indexação.
-- TTS local, animações 2D/3D completas, exportação MP4, instalador Windows.
-- Prova de conceito e benchmark em GPU AMD.
-- Schema completo e paridade total das validações Python/C++.
+## Repositório e sucessão
 
-## Estratégia
-Prioridade 1: validar build C++/Qt e workflow de testes.
-Prioridade 2: integrar libopenshot ou MLT em um adaptador com testes de reprodução/exportação.
-Prioridade 3: evoluir a timeline e a importação com persistência e edição real.
+- Repositório oficial público: https://github.com/nestarasup-sys/AutoMake
+- Instruções para agentes: [AGENTS.md](../AGENTS.md).
+- Prompt para o próximo chat e contexto integral: [handoff/CONTEXTO_SUCESSAO.md](../handoff/CONTEXTO_SUCESSAO.md).
+- Decisões: aplicativo Windows 11 Pro x64, AMD Ryzen/Radeon, C++20/Qt6/QML, processamento inicialmente gratuito/local, JSON da IA, timeline totalmente editável, mídia ausente como placeholder.
 
-Arquitetura: https://docs.google.com/document/d/1nZPJsqGHayy2Q8R7A61ArSywE0VS-GuWjg_IcJx7Arc/edit
-Requisitos: https://docs.google.com/document/d/1Rf1AXiQcbN2J7S4IFO_GMjhf1UR35rbPcsioLd-Yr6E/edit
+## Implementado no código do AutoMake
 
-## Atualização: relink de mídias
+- Protótipo Qt/C++: tela inicial, opção claro/escuro, projetos recentes, importação/abertura de JSON, clipes e avisos visíveis; ainda **não** possui player, timeline arrastável nem renderização.
+- Importador JSON em Python + versão inicial C++: cenas, mídias locais autorizadas, frames inteiros, placeholders para arquivos ausentes, salvamento do projeto JSON.
+- Ferramenta CLI de relink de mídia por nome/caminho exatos, sem selecionar alternativas parecidas.
+- Catálogo de **22 bibliotecas e ferramentas externas** em [deps/dependencies.lock.json](../deps/dependencies.lock.json), com SHA fixada e flags de licenças; gerenciador `tools/manage_dependencies.py`; documentação em [DEPENDENCIAS-E-REUSO.md](DEPENDENCIAS-E-REUSO.md).
+- Uma ferramenta é excluída do download automático: o grande repositório do Blender, cuja instalação será separada.
 
-A ferramenta de linha de comando `tools/automake_relink.py` foi adicionada. Procura mídias apenas nas pastas fornecidas, pelo nome exato, atualiza links no `project.automake.json` e preserva a organização dos clipes. Quatro testes adicionais passaram localmente (13 testes no total). A opção ainda não está disponível na interface Qt. O workflow Windows de compilação Qt foi configurado e ainda deve ser validado antes de anunciar um executável utilizável.
+## Testes e resultados concretos
 
-## Compilação Qt no GitHub
+| Validação | Resultado confirmado | Evidência |
+| --- | --- | --- |
+| Testes Python do importador, relink e catálogo | CI concluído com sucesso | [Workflow Python](https://github.com/nestarasup-sys/AutoMake/actions) |
+| Compilação C++20/Qt6/MSVC Windows | Sucesso; smoke de inicialização QML e pacote portátil | [Execução 46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) |
+| Checkout MLT e libopenshot (prova inicial) | Sucesso | [Execução 46832724386](https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386) |
+| Baixar **21 fontes** por SHA e empacotar em quatro grupos | **Sucesso**, todos os grupos com artefatos ZIP temporários | [Execução 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139) |
+| Teste real de render MLT Windows | **Sucesso:** executou `melt.exe` oficial, gerou vídeo MP4 de cor sólida | [Execução 46834362739](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834362739) |
 
-A compilação básica C++20/Qt6/MSVC no Windows 2022 foi concluída com sucesso no GitHub Actions (execução 46830845933). Isso comprova build, **não** abertura da janela nem renderização de vídeo. Adicionado workflow com teste automático de inicialização e pacote portátil com windeployqt (resultado pendente). Documento de instalação: docs/BUILD_WINDOWS.md. O motor libopenshot/MLT continua não integrado.
+Artefatos do catálogo: `AutoMake-deps-core` (~55 MB), `AutoMake-deps-media` (~6 MB), `AutoMake-deps-graphics` (~344 MB), `AutoMake-deps-ai` (~84 MB), expiram aproximadamente em **09/12/2026**. São **fontes upstream**, não bibliotecas compiladas nem integradas ao executável. A execução MLT publica `AutoMake-MLT-primeiro-MP4`, também temporário. Não redistribuir binário Shotcut sem avaliação jurídica.
 
-## Validação Windows adicional confirmada
+O MLT usado nessa prova veio do **runtime Shotcut v26.11.15** (pacote Windows oficial com checksum SHA-256 conferido), e foi executado **separadamente** do AutoMake. **O MLT ainda não foi linkado ao aplicativo C++/Qt.**
 
-O workflow [Qt Windows — execução 46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) concluiu com sucesso: compilação MSVC 2022, teste automatizado da inicialização QML (headless) e empacotamento por windeployqt. O GitHub disponibiliza o artefato `AutoMake-Windows-prototipo` até 16/12/2026. Isso **não** valida execução na máquina AMD do usuário, player, exportação ou timeline arrastável. Estado: protótipo de interface compilável e empacotado.
+## Ainda não implementado
 
-## Bibliotecas comunitárias e downloads confirmados
+- Player/preview real dentro do AutoMake, integração MLT/libopenshot e exportação pelo editor.
+- Composição de 2 ou mais faixas + narração sincronizada no AutoMake. A prova MLT gerou somente cor sólida sem áudio.
+- Timeline interativa drag-and-drop, corte, trim, undo/redo, autosave e recuperação.
+- SQLite, thumbnails, indexação inteligente, cache de proxies e relink por UI.
+- Animações completas 2D/3D, presets, TTS local, legendas automáticas e reconhecimento de fala integrado.
+- Aceleração AMD verificada no PC do usuário, render 4K, distribuição final/instalador.
+- Auditoria jurídica final das licenças de módulos, codecs, bibliotecas e modelos de voz.
 
-Foi concluída comparação de bibliotecas: MLT será primeira prova de conceito de motor e libopenshot será alternativa. Versões selecionadas: MLT v7.42.0; libopenshot v1.1.1. Códigos oficiais foram obtidos e os checkouts verificados por GitHub Actions Windows no workflow https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386 (duas tarefas aprovadas). Script de download: scripts/obter-componentes.ps1; catálogo e decisões: docs/COMPONENTES-COMUNIDADE.md. Também avaliados OpenTimelineIO, Manim, Blender, whisper.cpp e Windows SAPI para etapas futuras. **Sem build nem renderização real dos motores ainda.**
+## Próxima ação exata — orientações para novo chat
+
+1. Leia [AGENTS.md](../AGENTS.md) + [CONTEXTO_SUCESSAO.md](../handoff/CONTEXTO_SUCESSAO.md).
+2. Faça prova MLT **com dois vídeos e uma faixa de áudio**, verifique perfil, duração, frames e codecs. Use uma referência externa segura ou compile MLT no Windows; **não** copiar a UI do Shotcut.
+3. Criar um `VideoEngineAdapter` C++ com preview/seek e export para primeiro clipe; integrar ao Qt.
+4. Implementar modelo de timeline editável persistente e conectar JSON importado.
+5. Testar em GitHub Actions Windows, registrar link e atualizar este arquivo, handoff e issue correspondente.
+
+**Política:** reportar de forma precisa o que foi realmente testado, sem prometer trabalho em segundo plano. O GitHub é a fonte principal do código e o Drive é complemento documental.
