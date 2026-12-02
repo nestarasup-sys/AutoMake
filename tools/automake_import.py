@@ -74,6 +74,10 @@ def load_script(path):
             dur = required_int(e.get("durationFrames"), "element.durationFrames", 1)
             if loc + dur > duration:
                 raise ImportErrorAutoMake("Elemento ultrapassa o fim da cena")
+            if "sourceInFrame" in e:
+                source_in = required_int(e["sourceInFrame"], "element.sourceInFrame", 0, 5_000_000)
+                if e["type"] not in ("video", "audio", "image") or source_in + dur > 5_000_000:
+                    raise ImportErrorAutoMake("Intervalo da mídia de origem inválido")
             if e.get("assetId") is not None and e["assetId"] not in ids:
                 raise ImportErrorAutoMake("assetId inexistente")
             if e["type"] in ("image", "video", "audio", "scene3d"):

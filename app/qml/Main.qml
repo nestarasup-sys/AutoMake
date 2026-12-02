@@ -341,6 +341,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
                 TimelinePanel {
+                    id: timelinePanel
                     Layout.fillWidth: true
                     Layout.preferredHeight: 225
                     controller: projectController

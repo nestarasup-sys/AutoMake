@@ -9,6 +9,7 @@
 #include <QSet>
 #include <QImageReader>
 #include <QRegularExpression>
+#include <QUuid>
 #include <algorithm>
 
 static QString nativePath(const QString &value) {
@@ -164,6 +165,12 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
                 || (QStringList{"video", "image", "audio", "scene3d"}.contains(type) && assetId.isEmpty())) {
                 setError("Elemento de timeline inválido.");
                 return false;
+            }
+            if (element.contains("sourceInFrame") &&
+                (!wholeNumber(element.value("sourceInFrame"), 0, 5000000) ||
+                 !QStringList{"video","audio","image"}.contains(type) ||
+                 qint64(element.value("sourceInFrame").toInt()) + element.value("durationFrames").toInt() > 5000000)) {
+                setError("Ponto inicial da mídia inválido."); return false;
             }
             elementIds.insert(id);
             const auto media = indexed.value(assetId).toObject();
@@ -513,6 +520,50 @@ bool ProjectController::shiftClip(const QString &id, int deltaFrames) {
     setError("Clipe não encontrado.");
     return false;
 }
+bool ProjectController::splitClip(const QString &id, int absoluteFrame) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        auto left = clips[i].toObject();
+        if (left.value("id").toString() != id) continue;
+        const QString type = left.value("type").toString();
+        if (!QStringList{"video","audio","image"}.contains(type) ||
+            !left.value("animation").toObject().isEmpty()) {
+            setError("A divisão inicial aceita mídia sem animação."); return false;
+        }
+        const int start = left.value("timelineStartFrame").toInt();
+        const int length = left.value("durationFrames").toInt();
+        const int sourceIn = left.value("sourceInFrame").toInt(0);
+        const qint64 offset = qint64(absoluteFrame)-start;
+        if (offset <= 0 || offset >= length || sourceIn < 0 ||
+            qint64(sourceIn) + length > 5000000) {
+            setError("Posicione o cursor no interior do clipe."); return false;
+        }
+        auto right = left;
+        right.insert("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
+        right.insert("timelineStartFrame", absoluteFrame);
+        right.insert("durationFrames", length-int(offset));
+        right.insert("sourceInFrame", sourceIn+int(offset));
+        // The original scene startFrame is descriptive; keep the new local source offset.
+        if (right.contains("startFrame"))
+            right.insert("startFrame", right.value("startFrame").toInt()+int(offset));
+        left.insert("durationFrames", int(offset));
+        left.insert("sourceInFrame", sourceIn);
+        clips[i] = left;
+        clips.insert(i+1, right);
+        auto next = m_projectData;
+        next.insert("clips", clips);
+        // Preserve missing-media warnings for both resulting placeholders.
+        if (left.value("status").toString() == "missing") {
+            auto warnings = next.value("warnings").toArray();
+            warnings.append(QString("Mídia ausente: %1 (clip %2)")
+                .arg(right.value("assetId").toString(), right.value("id").toString()));
+            next.insert("warnings", warnings);
+        }
+        return commitEdit(next);
+    }
+    setError("Clipe não encontrado."); return false;
+}
 bool ProjectController::trimClip(const QString &id, int deltaFrames) {
     if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
     auto clips = m_projectData.value("clips").toArray();
@@ -521,7 +572,8 @@ bool ProjectController::trimClip(const QString &id, int deltaFrames) {
         if (clip.value("id").toString() != id) continue;
         const qint64 start = clip.value("timelineStartFrame").toInt();
         const qint64 duration = clip.value("durationFrames").toInt() + static_cast<qint64>(deltaFrames);
-        if (duration < 1 || start + duration > 5000000) {
+        if (duration < 1 || start + duration > 5000000 ||
+            qint64(clip.value("sourceInFrame").toInt(0)) + duration > 5000000) {
             setError("A duração precisa ter pelo menos um quadro e caber na timeline.");
             return false;
         }
