@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'tools/run_gui_program.py'
       - '.github/workflows/qt-windows.yml'
   pull_request:
     paths:
@@ -17,6 +18,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Instalar Qt 6
         uses: jurplel/install-qt-action@v4
         with:
@@ -35,7 +39,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
         run: |
-          & "$env:GITHUB_WORKSPACE/build/Release/AutoMake.exe" --smoke-test
+          python tools/run_gui_program.py --timeout 30 "$env:GITHUB_WORKSPACE/build/Release/AutoMake.exe" --smoke-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Preparar pacote portátil de protótipo
         shell: pwsh
