@@ -46,10 +46,18 @@ class RuntimeInventoryTests(unittest.TestCase):
             inventory(self.archive, lock)
 
     def test_traversal(self):
-        for path in ("../outside.dll", "/outside.dll", "C:/outside.dll", "runtime/../outside.dll", "runtime\\outside.dll"):
+        for path in ("../outside.dll", "/outside.dll", "C:/outside.dll", "runtime/../outside.dll"):
             with self.subTest(path=path):
                 with self.assertRaisesRegex(ValueError, "Unsafe ZIP path"):
                     inventory(self.archive, self.make([(path, b"x")]))
+        # Windows zipfile normalizes backslashes at write time. Patch both
+        # ZIP filename fields (same length) to exercise a raw external ZIP.
+        lock = self.make([("runtime/outside.dll", b"x")])
+        raw = self.archive.read_bytes().replace(b"runtime/outside.dll", b"runtime\\outside.dll")
+        self.archive.write_bytes(raw)
+        lock["sha256"] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(ValueError, "Unsafe ZIP path"):
+            inventory(self.archive, lock)
 
     def test_case_duplicate(self):
         with self.assertRaisesRegex(ValueError, "Duplicate Windows path"):

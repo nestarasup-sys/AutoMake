@@ -20,9 +20,10 @@ def digest(stream):
 
 
 def normalized_name(info):
-    name = info.filename
+    # ZipInfo.filename normalizes Windows separators and truncates NULs.
+    name = info.orig_filename
     parts = name.rstrip("/").split("/")
-    if (not name or "\\" in name or name.startswith("/")
+    if (not name or "\\" in name or "\x00" in name or name.startswith("/")
             or any(part in ("", ".", "..") or ":" in part for part in parts)):
         raise ValueError(f"Unsafe ZIP path: {name!r}")
     if stat.S_ISLNK(info.external_attr >> 16):
