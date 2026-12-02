@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# CMake e Qt
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.user
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.dll
+
+# Projetos/arquivos locais
+AutoMakeProjects/
+*.automake.json.tmp
+cache/
+proxies/
+renders/
+thumbnails/
+logs/
+
+# Sistema/IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
