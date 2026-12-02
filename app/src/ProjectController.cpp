@@ -48,21 +48,16 @@ bool ProjectController::loadProject(const QString &input) {
         setError("Formato de projeto incompatível.");
         return false;
     }
-    m_title = root.value("title").toString();
     m_projectPath = QFileInfo(file).absoluteFilePath();
-    m_clips.clear();
-    for (const auto &clip : root.value("clips").toArray())
-        m_clips.append(clip.toObject().toVariantMap());
-    m_warnings.clear();
-    for (const auto &warning : root.value("warnings").toArray())
-        m_warnings.append(warning.toString());
+    m_undo.clear();
+    m_redo.clear();
+    showState(root);
     auto recents = recentProjects();
     recents.removeAll(QFileInfo(file).absoluteFilePath());
     recents.prepend(QFileInfo(file).absoluteFilePath());
     while (recents.size() > 20) recents.removeLast();
     m_settings.setValue("recentProjects", recents);
     setError({});
-    emit projectChanged();
     return true;
 }
 bool ProjectController::openProject(const QString &path) { return loadProject(path); }
@@ -198,4 +193,140 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
         return false;
     }
     return loadProject(destinationPath + "/project.automake.json");
+}
+
+
+void ProjectController::showState(const QJsonObject &state) {
+    m_projectData = state;
+    m_title = state.value("title").toString();
+    m_clips.clear();
+    for (const auto &item : state.value("clips").toArray())
+        m_clips.append(item.toObject().toVariantMap());
+    m_warnings.clear();
+    for (const auto &warning : state.value("warnings").toArray())
+        m_warnings.append(warning.toString());
+    emit projectChanged();
+}
+bool ProjectController::saveState(const QJsonObject &next) {
+    if (m_projectPath.isEmpty()) {
+        setError("Abra um projeto antes de editar.");
+        return false;
+    }
+    QSaveFile save(m_projectPath);
+    if (!save.open(QIODevice::WriteOnly)
+        || save.write(QJsonDocument(next).toJson(QJsonDocument::Indented)) < 0
+        || !save.commit()) {
+        setError("Não foi possível salvar a edição.");
+        return false;
+    }
+    return true;
+}
+bool ProjectController::commitEdit(const QJsonObject &next) {
+    if (!saveState(next)) return false;
+    m_undo.append(m_projectData);
+    if (m_undo.size() > 50) m_undo.removeFirst();
+    m_redo.clear();
+    showState(next);
+    setError({});
+    return true;
+}
+namespace {
+bool overlapsSameTrack(const QJsonArray &clips, int editedIndex, const QJsonObject &changed) {
+    const int start = changed.value("timelineStartFrame").toInt();
+    const int end = start + changed.value("durationFrames").toInt();
+    const int track = changed.value("track").toInt();
+    const bool audio = changed.value("type").toString() == "audio";
+    for (int i = 0; i < clips.size(); ++i) {
+        if (i == editedIndex) continue;
+        const auto other = clips[i].toObject();
+        if (other.value("track").toInt() != track
+            || (other.value("type").toString() == "audio") != audio)
+            continue;
+        const int otherStart = other.value("timelineStartFrame").toInt();
+        const int otherEnd = otherStart + other.value("durationFrames").toInt();
+        if (start < otherEnd && otherStart < end) return true;
+    }
+    return false;
+}
+} // namespace
+bool ProjectController::shiftClip(const QString &id, int deltaFrames) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        QJsonObject clip = clips[i].toObject();
+        if (clip.value("id").toString() != id) continue;
+        const qint64 start = clip.value("timelineStartFrame").toInt();
+        const qint64 updated = start + deltaFrames;
+        if (updated < 0 || updated > 5000000 - clip.value("durationFrames").toInt()) {
+            setError("Posição fora da timeline permitida.");
+            return false;
+        }
+        clip.insert("timelineStartFrame", static_cast<int>(updated));
+        if (overlapsSameTrack(clips, i, clip)) {
+            setError("O movimento se sobrepõe a outro clipe da mesma faixa.");
+            return false;
+        }
+        clips[i] = clip;
+        QJsonObject changed = m_projectData;
+        changed.insert("clips", clips);
+        return commitEdit(changed);
+    }
+    setError("Clipe não encontrado.");
+    return false;
+}
+bool ProjectController::trimClip(const QString &id, int deltaFrames) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        QJsonObject clip = clips[i].toObject();
+        if (clip.value("id").toString() != id) continue;
+        const qint64 start = clip.value("timelineStartFrame").toInt();
+        const qint64 duration = clip.value("durationFrames").toInt() + static_cast<qint64>(deltaFrames);
+        if (duration < 1 || start + duration > 5000000) {
+            setError("A duração precisa ter pelo menos um quadro e caber na timeline.");
+            return false;
+        }
+        clip.insert("durationFrames", static_cast<int>(duration));
+        if (overlapsSameTrack(clips, i, clip)) {
+            setError("A duração se sobrepõe a outro clipe da mesma faixa.");
+            return false;
+        }
+        clips[i] = clip;
+        QJsonObject changed = m_projectData;
+        changed.insert("clips", clips);
+        return commitEdit(changed);
+    }
+    setError("Clipe não encontrado.");
+    return false;
+}
+bool ProjectController::deleteClip(const QString &id) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        if (clips[i].toObject().value("id").toString() != id) continue;
+        clips.removeAt(i);
+        QJsonObject changed = m_projectData;
+        changed.insert("clips", clips);
+        return commitEdit(changed);
+    }
+    setError("Clipe não encontrado.");
+    return false;
+}
+bool ProjectController::undoEdit() {
+    if (m_undo.isEmpty()) return false;
+    QJsonObject restored = m_undo.last();
+    if (!saveState(restored)) return false;
+    m_redo.append(m_projectData);
+    m_undo.removeLast();
+    showState(restored);
+    return true;
+}
+bool ProjectController::redoEdit() {
+    if (m_redo.isEmpty()) return false;
+    QJsonObject restored = m_redo.last();
+    if (!saveState(restored)) return false;
+    m_undo.append(m_projectData);
+    m_redo.removeLast();
+    showState(restored);
+    return true;
 }
