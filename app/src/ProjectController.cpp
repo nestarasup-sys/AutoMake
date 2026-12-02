@@ -98,7 +98,13 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
     QJsonObject indexed;
     QSet<QString> assetIds;
     const QDir base(mediaPath);
-    const QString baseCanonical = QFileInfo(mediaPath).canonicalFilePath();
+    const QString baseCanonical = QDir::fromNativeSeparators(QFileInfo(mediaPath).canonicalFilePath());
+    const QString basePrefix = baseCanonical.endsWith('/') ? baseCanonical : baseCanonical + '/';
+#ifdef Q_OS_WIN
+    constexpr auto pathCase = Qt::CaseInsensitive;
+#else
+    constexpr auto pathCase = Qt::CaseSensitive;
+#endif
     for (const auto &value : assets) {
         const auto a = value.toObject();
         const QString id = a.value("id").toString();
@@ -114,9 +120,9 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
         }
         assetIds.insert(id);
         QJsonObject resolved = a;
-        const QString candidate = QFileInfo(base.filePath(name)).canonicalFilePath();
+        const QString candidate = QDir::fromNativeSeparators(QFileInfo(base.filePath(name)).canonicalFilePath());
         const bool inside = !baseCanonical.isEmpty() && !candidate.isEmpty()
-            && candidate.startsWith(baseCanonical + QDir::separator(), Qt::CaseInsensitive);
+            && candidate.startsWith(basePrefix, pathCase);
         const bool found = inside && QFileInfo(candidate).isFile();
         resolved.insert("status", found ? "found" : "missing");
         resolved.insert("resolvedPath", found ? QJsonValue(candidate) : QJsonValue(QJsonValue::Null));

@@ -3,6 +3,8 @@
 #include <QQmlContext>
 #include <QTimer>
 #include <QDebug>
+#include <cstdio>
+#include <algorithm>
 #include "ProjectController.h"
 #include "VideoEngineAdapter.h"
 #include "FramePreviewAdapter.h"
@@ -19,6 +21,15 @@ int main(int argc, char **argv) {
     // Modo de integração CI: conversão projeto JSON -> XML MLT -> export MP4 real.
     // Sem janela QML, sem shell e com timeout; pode ser usado com projetos locais.
     const auto args = app.arguments();
+    // GUI subsystem on Windows otherwise sends Qt logs to the debugger, not CI stderr.
+    if (args.size() > 1 && args.at(1).startsWith("--")) {
+        qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &message) {
+            const QByteArray bytes = message.toUtf8();
+            std::fwrite(bytes.constData(), 1, size_t(bytes.size()), stderr);
+            std::fputc('\n', stderr);
+            std::fflush(stderr);
+        });
+    }
     const int playbackCli = args.indexOf("--playback-smoke");
     if (playbackCli != -1) {
         if (args.size() != playbackCli + 3) return 49;
@@ -197,7 +208,10 @@ int main(int argc, char **argv) {
         });
         if (!videoEngine.renderProject(args.at(cli + 1), args.at(cli + 2)))
             return 3;
-        QTimer::singleShot(300000, &app, [&]() {
+        bool timeoutOk = false;
+        const int configured = qEnvironmentVariableIntValue("AUTOMAKE_RENDER_TIMEOUT_SECONDS", &timeoutOk);
+        const int timeout = timeoutOk ? std::clamp(configured, 30, 1800) : 300;
+        QTimer::singleShot(timeout * 1000, &app, [&]() {
             qCritical() << "Timeout de exportação";
             videoEngine.cancelRender();
             app.exit(4);
