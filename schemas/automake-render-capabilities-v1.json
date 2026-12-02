@@ -1,0 +1,89 @@
+{
+  "capabilityVersion": 1,
+  "scriptSchemaVersion": "1.0.0",
+  "projectVersion": "0.1.0",
+  "backend": "MLT external / Qt",
+  "renderedTypes": [
+    "video",
+    "image",
+    "audio",
+    "text"
+  ],
+  "limits": {
+    "maxWidth": 7680,
+    "maxHeight": 4320,
+    "minDimension": 64,
+    "maxTrack": 256,
+    "maxTrackGroups": 128,
+    "maxClips": 10000,
+    "maxFrame": 5000000,
+    "maxPreviewSeconds": 1800
+  },
+  "verifiedProfiles": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "fps": {
+        "num": 24,
+        "den": 1
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "fps": {
+        "num": 30,
+        "den": 1
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "fps": {
+        "num": 60,
+        "den": 1
+      }
+    }
+  ],
+  "text": {
+    "maxCharacters": 4000,
+    "fontSize": {
+      "min": 8,
+      "max": 240
+    },
+    "colorPattern": "^#[0-9a-fA-F]{6}$",
+    "animationPresets": [
+      "fade-in"
+    ],
+    "minFadeFrames": 2
+  },
+  "narrationModes": [
+    "import"
+  ],
+  "sourceInTypes": [
+    "video",
+    "image",
+    "audio"
+  ],
+  "export": {
+    "container": "mp4",
+    "videoCodec": "h264",
+    "audioCodec": "aac"
+  },
+  "unimplemented": [
+    "shape",
+    "scene3d",
+    "transform",
+    "fit",
+    "arbitrary keyframes",
+    "transitions",
+    "TTS",
+    "video source audio"
+  ],
+  "notes": [
+    "Track groups are separated by audio/visual; overlapping clips in the same group are rejected.",
+    "Video source audio is hidden; separate audio elements are required.",
+    "Missing media remains a timed placeholder; no automatic substitution.",
+    "Capability profile describes known code behavior and verified profiles, not all media codec support."
+  ]
+}

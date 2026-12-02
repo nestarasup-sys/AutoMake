@@ -17,9 +17,12 @@ ApplicationWindow {
     property color panelColor: projectController.darkTheme ? "#262a34" : "#ffffff"
     property color accentColor: "#4488ed"
     property string importPath: ""
+    property string recoveryPath: ""
     property string errorPopupMessage: ""
     property string relinkId: ""
     property string relinkProjectPath: ""
+    property string titleClipId: ""
+    property string titleProjectPath: ""
     property bool showingEditor: projectController.title.length > 0
     onShowingEditorChanged: { if (!showingEditor) proxyPreview.pause() }
     function tryEdit(ok) {
@@ -65,6 +68,24 @@ ApplicationWindow {
         }
     }
     FileDialog {
+        id: recoveryFile
+        title: "Escolha uma revisão anterior"
+        nameFilters: ["Backup AutoMake (*.previous.json)"]
+        onAccepted: { window.recoveryPath = selectedFile.toString(); recoveryDestination.open() }
+    }
+    FileDialog {
+        id: recoveryDestination
+        title: "Salvar projeto recuperado com um novo nome"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Projeto AutoMake (*.json)"]
+        defaultSuffix: "json"
+        onAccepted: {
+            if (projectController.recoverProject(window.recoveryPath, selectedFile.toString()))
+                window.showingEditor = true
+            else window.tryEdit(false)
+        }
+    }
+    FileDialog {
         id: meltFile
         title: "Selecione melt.exe da sua instalação MLT/Shotcut"
         nameFilters: ["Executável MLT (melt.exe)", "Executáveis (*.exe)"]
@@ -76,6 +97,78 @@ ApplicationWindow {
         onAccepted: {
             if (window.relinkProjectPath === projectController.projectPath)
                 window.tryEdit(projectController.relinkClip(window.relinkId, selectedFile.toString()))
+        }
+    }
+    Dialog {
+        id: titleEditor
+        title: "Editar título da montagem"
+        modal: true
+        width: Math.min(window.width - 40, 520)
+        anchors.centerIn: parent
+        function editClip(clip) {
+            window.titleClipId = clip.id
+            window.titleProjectPath = projectController.projectPath
+            titleText.text = clip.text || ""
+            titleSize.value = clip.style && clip.style.fontSize ? clip.style.fontSize : 48
+            titleColor.text = clip.style && clip.style.color ? clip.style.color : "#FFFFFF"
+            titleFade.to = Math.max(0, clip.durationFrames)
+            titleFade.value = clip.animation && clip.animation.preset === "fade-in" ? clip.animation.durationFrames : 0
+            titleError.text = ""
+            open()
+        }
+        contentItem: ColumnLayout {
+            spacing: 10
+            Label { text: "Texto"; color: foreground }
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 120
+                TextArea {
+                    id: titleText
+                    wrapMode: TextEdit.Wrap
+                    selectByMouse: true
+                    placeholderText: "Digite o título"
+                }
+            }
+            RowLayout {
+                Label { text: "Tamanho"; color: foreground }
+                SpinBox { id: titleSize; from: 8; to: 240; editable: true }
+                Label { text: "Cor"; color: foreground }
+                TextField {
+                    id: titleColor
+                    Layout.fillWidth: true
+                    placeholderText: "#FFFFFF"
+                    maximumLength: 7
+                    selectByMouse: true
+                }
+            }
+            RowLayout {
+                Label { text: "Fade-in (quadros)"; color: foreground }
+                SpinBox { id: titleFade; from: 0; to: 0; editable: true }
+                Label { text: "0 = sem fade"; color: foreground }
+            }
+            Label {
+                id: titleError
+                Layout.fillWidth: true
+                color: "#e69e49"
+                wrapMode: Text.WordWrap
+                visible: text.length > 0
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button { text: "Cancelar"; onClicked: titleEditor.close() }
+                Button {
+                    text: "Salvar título"
+                    onClicked: {
+                        if (window.titleProjectPath !== projectController.projectPath) {
+                            titleEditor.close()
+                            return
+                        }
+                        if (projectController.editTitle(window.titleClipId, titleText.text, titleSize.value, titleColor.text, titleFade.value))
+                            titleEditor.close()
+                        else titleError.text = projectController.error
+                    }
+                }
+            }
         }
     }
     FileDialog {
@@ -145,6 +238,7 @@ ApplicationWindow {
                 Label { text: "Bem-vindo ao AutoMake"; font.pixelSize: 30; font.bold: true; color: foreground }
                 Label { text: "Editor local orientado por roteiro e JSON — protótipo de interface"; color: foreground }
                 Button { text: "+ Criar projeto pelo JSON"; onClicked: scriptFile.open() }
+                Button { text: "Recuperar revisão anterior"; onClicked: recoveryFile.open() }
                 Label { text: "Projetos recentes"; color: foreground; font.bold: true }
                 ListView {
                     Layout.fillWidth: true
@@ -332,6 +426,11 @@ ApplicationWindow {
                             Button {
                                 text: "+ 1s"
                                 onClicked: window.tryEdit(projectController.trimClip(modelData.id, projectController.frameStep))
+                            }
+                            Button {
+                                text: "Editar título"
+                                visible: modelData.type === "text"
+                                onClicked: titleEditor.editClip(modelData)
                             }
                             Button {
                                 text: "Localizar mídia"
