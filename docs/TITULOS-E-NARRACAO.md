@@ -4,7 +4,7 @@
 
 ## Textos de roteiro na composição MLT
 
-O `MltProjectWriter` está evoluindo para traduzir clipes `type:"text"` em um **producer MLT qtext**, com `text`, `style.fontSize`, `style.color` e um filtro `brightness` com alfa animável quando o roteiro pedir `animation.preset:"fade-in"`. Essa tecnologia já existe no MLT; não é necessário copiar o editor Shotcut.
+O `MltProjectWriter` já traduz clipes `type:"text"` em um **producer MLT qtext**, com `text`, `style.fontSize`, `style.color` e um filtro `brightness` com alfa animável quando o roteiro pedir `animation.preset:"fade-in"`. Essa tecnologia já existe no MLT; não é necessário copiar o editor Shotcut.
 
 Fontes originais:
 - [MLT qtext — Producer](https://www.mltframework.org/plugins/ProducerQtext/)
@@ -13,7 +13,7 @@ Fontes originais:
 
 As propriedades são tratadas como dados. Texto tem comprimento limitado e a cor passa por validação `#RRGGBB`; o projeto não executa scripts externos. Presets diferentes de fade-in serão recusados até existir uma tradução fiel.
 
-**Validação esperada:** gerar dois PNGs pelo mesmo projeto, antes e depois do título, e exigir imagens diferentes mantendo outros clipes estáticos; exportar MP4 com vídeo e áudio. Até o CI confirmar, o comportamento do título é **implementação em validação** e não funcionalidade aprovada.
+**Validação aprovada:** a [execução 46839867684](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839867684) gerou quadros PNG antes/depois do título, comprovou hashes distintos e exportou MP4 de 90 quadros com vídeo e áudio. A propriedade de fade-in está no XML MLT; a suavidade visual quadro a quadro ainda não foi medida.
 
 ## Narração raiz declarativa
 
@@ -39,12 +39,12 @@ O importador Python ganhou esta regra:
 - Se o arquivo não estiver numa pasta autorizada, manter `status:"missing"` e um aviso, sem inventar outro áudio.
 - A duração da voz placeholder vai do offset ao último quadro do roteiro; ao importar o áudio real, sincronismo e velocidade precisarão de refinamento posterior.
 
-A implementação equivalente em C++/Qt é uma tarefa imediata. A ferramenta `automake_relink.py` continua válida para corrigir caminhos posteriormente.
+**Paridade C++/Qt implementada e testada**: a [execução 46840469465](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465) importou o exemplo com 4 clipes e 3 avisos, preservou a voz ausente e gerou um MP4 a partir do roteiro. O código Python também passou no CI. A ferramenta `automake_relink.py` continua válida para corrigir caminhos posteriormente.
 
 ## Evolução planejada
 
-1. Confirmar título estático e fade-in no render MLT/Windows, com teste de quadro.
-2. Garantir paridade de importação Python/C++ com narração automática.
+1. Melhorar visualização do fade-in e posicionamento dos textos no render MLT/Windows.
+2. Refinar a sincronização/trim de narração por tempo e testes com voz real.
 3. Renderizar `shape`, gráficos e overlays 2D com valores JSON explícitos.
 4. Gerar narração local via API de voz do Windows quando disponível; áudio externo continua primeira opção.
 5. Adicionar legendas por palavra, alinhamento automático com `whisper.cpp` opcional.
@@ -53,3 +53,5 @@ A implementação equivalente em C++/Qt é uma tarefa imediata. A ferramenta `au
 **Não entregue ainda:** TTS integrado, narração com qualidade humana automática, legendas por palavra, animações 3D e sincronização por fonema.
 
 A [auditoria integral](AUDITORIA-INTEGRAL-2026-12-02.md) registra os motivos e critérios de aceitação.
+
+**Testes de contrato JSON:** `jsonschema==4.26.0` (MIT, apenas dependência dev) comprova que o exemplo passa JSON Schema e casos inválidos de assetId, offset, FPS e cores falham. [47 testes CI](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840707890).
