@@ -1,0 +1,88 @@
+# CONTEXTO DE SUCESSÃO — Projeto Editor AutoMake
+
+**Objetivo deste arquivo:** permitir que outro chat/agente retome o desenvolvimento imediatamente, sem depender do histórico da conversa. É a fonte de continuidade; consulte também o código e o CI, que têm precedência sobre afirmações históricas. **Atualizado em 02/12/2026.**
+
+## PROMPT PARA O PRÓXIMO CHAT (COPIAR E COLAR)
+
+> Você é o principal programador do projeto **AutoMake**, no repositório público `https://github.com/nestarasup-sys/AutoMake`. O proprietário autorizou trabalhar diretamente no repositório, implementar funcionalidades e reaproveitar bibliotecas gratuitas/open source com responsabilidade técnica.
+>
+> **Primeiro leia `AGENTS.md` e `handoff/CONTEXTO_SUCESSAO.md` na branch `main`.** Depois leia `docs/STATUS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DEPENDENCIAS-E-REUSO.md` e `deps/dependencies.lock.json`. Verifique commits, issues e execuções do GitHub Actions em tempo real. Não afirme que algo funciona apenas porque está documentado.
+>
+> Continue diretamente a **próxima tarefa técnica inacabada**, sem refazer arquitetura ou repetir perguntas respondidas: consolidar os downloads de fontes gratuitas por manifest, validar o CI, compilar/provar MLT com preview/seek/export real (libopenshot como concorrente), integrar `VideoEngineAdapter` ao aplicativo Qt, construir timeline editável e preservar importação JSON e placeholders. Faça commits/testes, atualize status e este arquivo, apresente os resultados e sugira próximos passos. **Não trabalhe em segundo plano nem prometa que continuará após a resposta.**
+>
+> Trabalhe em português brasileiro. Seu código e documentação são públicos: não exponha segredos, credenciais nem dados pessoais. Observe licenças de cada dependência.
+
+## VISÃO E REQUISITOS CONFIRMADOS PELO PROPRIETÁRIO
+
+- AutoMake será um editor desktop **Windows 11 Pro**, com hardware inicial **AMD Ryzen** e **GPU AMD**, inteiramente gratuito/local na primeira fase. Eventual infraestrutura online/IA em nuvem, só depois se valer a pena.
+- Estilo **CapCut**: tela inicial com projetos recentes, temas claro/escuro, timeline de múltiplas faixas, qualquer elemento editável manualmente.
+- O usuário escreve roteiro completo. Uma IA externa cria **JSON** com cenas, tempos, camadas, transições, movimentos e keyframes; o editor importa e cria novo projeto.
+- O editor busca arquivos de mídia nas pastas explicitamente autorizadas do PC, sem escolher substituições automáticas. **Arquivo não encontrado vira placeholder visível com alerta, mantendo duração e posição.**
+- Foco em vídeos explicativos e documentários narrados sem apresentador: animais, peixes, rios, mapas, gráficos, texto animado, desenhos, B-roll e cenas 2D/3D.
+- Voz: importar narração externa (ex. ElevenLabs) e gerar voz local gratuita quando licenças/qualidade permitirem, com sincronização automática futura.
+- Animações via parâmetros JSON e biblioteca de presets reaproveitáveis, editáveis. 3D gratuito é objetivo amplo; inicialmente pode renderizar externamente pelo Blender.
+- O usuário delegou autonomia técnica para escolher boas tecnologias, bibliotecas open source e trabalhar no GitHub. **Não confundir essa autorização com obrigação de incorporar indiscriminadamente bibliotecas incompatíveis.**
+
+## LINKS OFICIAIS E ORGANIZAÇÃO
+
+- **GitHub público (fonte do código):** https://github.com/nestarasup-sys/AutoMake (branch `main`).
+- **CI:** https://github.com/nestarasup-sys/AutoMake/actions .
+- **Issues principais:** https://github.com/nestarasup-sys/AutoMake/issues/1 (Windows), /issues/2 (engine), /issues/3 (timeline).
+- **Drive, para documentação complementar:** https://drive.google.com/drive/folders/1MyeT0dU4Vn8GrJYE1LuAbcJYPRwUdsPj .
+- **Documento geral:** https://docs.google.com/document/d/1Rf1AXiQcbN2J7S4IFO_GMjhf1UR35rbPcsioLd-Yr6E/edit
+- **Arquitetura anterior no Drive:** https://docs.google.com/document/d/1nZPJsqGHayy2Q8R7A61ArSywE0VS-GuWjg_IcJx7Arc/edit
+- **Relatório técnico no Drive:** https://docs.google.com/document/d/1LArqLA0s0X9FqcnqntKTcj81H6SvtqBWUnCRyNWxN1o/edit
+- Diretórios: `app/` C++/Qt/QML; `tools/` importador e relink Python; `tests/`; `examples/`; `schemas/`; `deps/` (catálogo e pins); `scripts/` (downloads), `.github/workflows/`, `docs/`, `handoff/`.
+
+## O QUE ESTAVA REALMENTE IMPLEMENTADO ANTES DA RODADA DE DEPENDÊNCIAS
+
+- Interface inicial C++20/Qt 6/QML: tela de projetos, alternância claro/escuro, abrir/importar JSON, lista visual de clipes e avisos; **não é editor completo**.
+- Importador de referência Python: roteiro JSON v1, cenas, organização em frames, validações de paths e IDs, geração de projeto editável `project.automake.json` e placeholders. Relink de mídias por nome exato com CLI.
+- 13 testes Python locais e workflow de CI em Windows/Linux com execuções aprovadas. Consulte CI para estado atual após novas alterações.
+- Build C++/Qt Windows MSVC 2022 aprovado e teste automatizado de inicialização da UI aprovado: https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087 .
+- Artefato provisório da interface Windows foi disponibilizado no CI por 14 dias, não um editor de vídeo funcional.
+- MLT v7.42.0 e libopenshot v1.1.1 foram **baixados e conferidos por tags** via GitHub Actions Windows: https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386 .
+- **Ainda NÃO implementado:** player/preview real, renderizador/export MP4, timeline arrastável, undo/redo, SQLite, indexação semântica, narração/TTS, animações completas 2D/3D, aceleração AMD e instalador final.
+
+## ARQUITETURA DECIDIDA
+
+- Código principal **C++20 + Qt 6/QML/Qt Quick**. Não Java como base.
+- Construir UI e formato de projeto próprios; **não** copiar interfaces GPL de editores existentes.
+- **MLT Framework é o primeiro candidato para motor de vídeo**, com libopenshot como alternativa caso integração, desempenho ou licença exijam. Não declarar motor final antes de prova de composição/render.
+- FFmpeg para transcodificação, codecs, proxies/metadata; distribuição final depende das opções de licença do build.
+- ProjectManager e TimelineModel próprios, independentes do backend de render. Dados da IA (`automake-script.json`) diferentes do arquivo de projeto editável (`project.automake.json`).
+- Frames inteiros, FPS racional, salvamento atômico, mensagens claras de erro, mídia local autorizada.
+- Módulos 2D via Qt, Manim externo opcional; 3D via importação glTF/GLB e Blender externo; voz via Windows SAPI e tecnologias locais opcionais.
+
+## NOVA RODADA DE BIBLIOTECAS — FONTES E LICENÇAS
+
+- Catálogo com **22 candidatos** (núcleo, mídia/áudio, gráficos, IA e Blender externo pesado) em `deps/dependencies.lock.json`. Cada entrada tem repositório, tag/ref, SHA fixo, licença reportada e flag de revisão.
+- Script moderno de download/validação: `tools/manage_dependencies.py` (se já publicado — consulte a árvore e CI); clones sempre em `external/`, pasta ignorada pelo Git.
+- Script histórico para quatro componentes: `scripts/obter-componentes.ps1`. Não remover sem migrar documentação/workflow.
+- Licenças **GPL**, `NOASSERTION` e vozes/modelos têm risco de distribuição/ligação. **Baixar fontes não equivale a adicionar ao binário.** Evitar instalar e compilar 22 dependências automaticamente em toda build.
+- **Blender** é grande e deve ser instalado como aplicação separada; não clonar todo o projeto para CI normal. **Não executar scripts arbitrários do JSON do usuário nem de fontes não auditadas.**
+- O CI de downloads gera pacotes temporários de código-fonte por grupo (quando estiver configurado e aprovado). Verificar resultados reais, não assumir sucesso antes da execução.
+
+## PRÓXIMOS TRABALHOS EM ORDEM
+
+1. **Concluir rodada de dependências:** validar manifest de SHAs e licenças; executar CI de download em grupos; corrigir falhas; registrar links aos artefatos/execuções com data de validade. Não misturar automaticamente fontes de terceiros ao código do AutoMake.
+2. **Spike do MLT no Windows:** compilar/binarizar MLT e dependências existentes; criar um exemplo determinístico com 2 vídeos + áudio; executar seek e export MP4; verificar duração e FPS. Caso trave, medir libopenshot em prova equivalente.
+3. **VideoEngineAdapter:** contrato C++ de carregamento, preview, seeking, efeitos simples, áudio, exportação e erros. Isolar backend real do estado do projeto.
+4. **Timeline Qt editável:** seleção, clipes multifaixa, drag/drop, corte e undo/redo, salvamento/reabertura sem deslocamento.
+5. **Relink na interface:** ferramentas para localizar arquivos faltantes sem substituição automática.
+6. **Animações e sincronização:** keyframes 2D, presets, gráficos, legendas, voz, 3D externo.
+7. **Produção:** proxies, render GPU AMD quando suportado, testes em hardware, instalador, revisão de licenças.
+
+## COMO O AGENTE DEVE OPERAR
+
+- Ao iniciar nova sessão: ler este arquivo e `AGENTS.md`, depois verificar **GitHub Actions**, commits recentes, árvore, issues e documentos atualizados.
+- Preferir GitHub conectado para editar; nunca adivinhar que um commit ocorreu. Fazer commit, ler de volta a árvore/arquivo e verificar CI.
+- Atualizar este handoff e `docs/STATUS.md` depois de cada entrega; registrar **o que foi realmente executado** e o que está apenas previsto.
+- Exigir sucesso dos testes Python e de compilação Windows relevantes, registrar comando e links.
+- Se a conexão Github estiver sem permissão de escrita, descrever limitação e não prometer publicação fictícia.
+- Se CI externo estiver pendente, dizer que está pendente, não prometer conclusão posterior automaticamente.
+- Não alterar código ou arquivos de outros repositórios do proprietário.
+
+## SINAL PARA O PRÓXIMO CHAT
+
+**Ação concreta inicial:** verifique a última execução da workflow de download de dependências (se existir) e avance com um teste real de composição/render no MLT Windows, enquanto preserva a importação JSON e a timeline própria. Atualize este arquivo ao final.
