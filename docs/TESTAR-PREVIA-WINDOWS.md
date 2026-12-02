@@ -5,9 +5,9 @@
 ## Teste sem instalar ferramentas de programação
 1. Baixe o artefato de prévia da execução Actions indicada no README/status. Extraia o ZIP inteiro em uma pasta local; não execute de dentro do arquivo compactado.
 2. Abra `AutoMake.exe`. Se o Windows sinalizar um binário desconhecido, confira a origem oficial do artefato e o SHA-256; não desative proteções do sistema.
-3. Clique em **Importar JSON**; selecione `demo/automake-script.json`, a pasta `demo/media` e uma pasta nova/vazia para o projeto.
+3. Clique em **Abrir demonstração incluída** e escolha uma pasta vazia. Alternativamente, clique em **Importar JSON**; selecione `demo/automake-script.json`, a pasta `demo/media` e uma pasta nova/vazia para o projeto.
 4. Confira 13 clipes, seis cenas e zero avisos. Os padrões gráficos e pulsos WAV são sintéticos, não uma narração humana.
-5. Use **Configurar MLT** e aponte para o `melt.exe` instalado separadamente. Prepare a prévia; reproduza, pause, busque um quadro, ajuste volume e teste a timeline. Depois de editar, prepare outra prévia.
+5. Use **Preparar motor**, abra o link oficial, baixe e selecione o ZIP portátil Windows x64 indicado; a aplicação verifica e prepara o motor local. Se já tiver MLT, use a opção de selecionar `melt.exe`. Prepare a prévia; reproduza, pause, busque um quadro, ajuste volume e teste a timeline. Depois de editar, prepare outra prévia.
 6. Exporte MP4 com um nome novo. Feche/reabra o projeto e confirme a edição preservada.
 
 ## Relatar problemas
@@ -22,3 +22,5 @@ O CI também verifica o ZIP final sem extraí-lo: confere SHA-256 externo, todos
 
 ### Teste integral do pacote
 O workflow da prévia passa a ser disparado também por mudanças do aplicativo na `main`, cancelando builds de pacote anteriores na mesma branch. Antes de publicar, testa o executável empacotado sem o PATH de desenvolvimento do Qt: importa a demo, exporta 1080p30 H.264/AAC com runtime externo oficial verificado por SHA-256 e valida por FFprobe 180 quadros/6 segundos; testa reprodução, pausa, busca e buffers de áudio. O relatório `portable-export-report.json` acompanha o ZIP. Runtime e MP4 de teste ficam fora do pacote, não são redistribuídos. Não comprova áudio audível nem substitui teste em Windows físico.
+
+O cursor funciona mesmo sem motor para permitir edição offline. A lista de recentes pode ser atualizada/removida sem apagar arquivos. Avisos de mídia podem ser consultados, exportação com placeholders exige confirmação, cancelamento limpa arquivos temporários, e há botões para abrir as pastas do projeto e do último MP4. Ctrl+Z/Ctrl+Y (atalhos padrão do sistema) operam no histórico quando o editor está ativo; os diálogos mantêm seu próprio foco.

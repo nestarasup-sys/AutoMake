@@ -8,6 +8,10 @@
 class ProjectController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString title READ title NOTIFY projectChanged)
+    Q_PROPERTY(QStringList recentProjectPaths READ recentProjects NOTIFY recentProjectsChanged)
+    Q_PROPERTY(bool demoAvailable READ demoAvailable CONSTANT)
+    Q_PROPERTY(QString projectFolderUrl READ projectFolderUrl NOTIFY projectChanged)
+    Q_PROPERTY(int missingCount READ missingCount NOTIFY projectChanged)
     Q_PROPERTY(QString projectPath READ projectPath NOTIFY projectChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY projectChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY projectChanged)
@@ -36,6 +40,11 @@ public:
     Q_INVOKABLE bool recoverProject(const QString &backupPath, const QString &destinationPath);
     Q_INVOKABLE bool openProject(const QString &filePath);
     Q_INVOKABLE QStringList recentProjects() const;
+    bool demoAvailable() const;
+    QString projectFolderUrl() const;
+    int missingCount() const;
+    Q_INVOKABLE bool importDemo(const QString &folder);
+    Q_INVOKABLE void forgetRecent(const QString &path);
     Q_INVOKABLE bool editTitle(const QString &id, const QString &text, int fontSize,
                                const QString &color, int fadeFrames);
     Q_INVOKABLE bool relinkClip(const QString &id, const QString &filePath);
@@ -49,6 +58,7 @@ public:
     Q_INVOKABLE bool redoEdit();
 signals:
     void projectChanged();
+    void recentProjectsChanged();
     void errorChanged();
     void themeChanged();
 private:

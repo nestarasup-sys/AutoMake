@@ -39,10 +39,8 @@ Item {
             return
         }
         if (proxy.busy || preview.busy) return
-        if (!projectFile || !meltExe) {
-            editFailed("Abra um projeto e selecione melt.exe para visualizar um quadro.")
-            return
-        }
+        // Cursor movement and split must also work without a configured engine.
+        if (!projectFile || !meltExe) return
         if (!preview.requestFrame(projectFile, meltExe, playheadFrame))
             editFailed(preview.error)
     }

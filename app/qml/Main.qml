@@ -25,6 +25,18 @@ ApplicationWindow {
     property string titleProjectPath: ""
     property bool showingEditor: projectController.title.length > 0
     onShowingEditorChanged: { if (!showingEditor) proxyPreview.pause() }
+    function requestExport() {
+        if (!videoEngine.meltPath) { motorSetup.open(); return }
+        if (projectController.missingCount > 0) missingExport.open()
+        else saveVideoFile.open()
+    }
+    function requestPreview() {
+        if (!videoEngine.meltPath) { motorSetup.open(); return }
+        if (!proxyPreview.prepare(projectController.projectPath, videoEngine.meltPath)) {
+            window.errorPopupMessage = proxyPreview.status
+            errorPopup.open()
+        }
+    }
     function tryEdit(ok) {
         if (!ok) {
             window.errorPopupMessage = projectController.error
@@ -32,6 +44,55 @@ ApplicationWindow {
         }
     }
 
+    Shortcut {
+        sequences: [StandardKey.Undo]
+        enabled: window.showingEditor && projectController.canUndo && !titleEditor.visible && !missingExport.visible && !warningDetails.visible && !motorSetup.visible && !errorPopup.visible
+        onActivated: window.tryEdit(projectController.undoEdit())
+    }
+    Shortcut {
+        sequences: [StandardKey.Redo]
+        enabled: window.showingEditor && projectController.canRedo && !titleEditor.visible && !missingExport.visible && !warningDetails.visible && !motorSetup.visible && !errorPopup.visible
+        onActivated: window.tryEdit(projectController.redoEdit())
+    }
+    FolderDialog {
+        id: demoFolder
+        title: "Escolha uma pasta vazia para a demonstração"
+        onAccepted: {
+            if (projectController.importDemo(selectedFolder.toString())) window.showingEditor = true
+            else window.tryEdit(false)
+        }
+    }
+    Dialog {
+        id: missingExport
+        title: "Exportar com mídias ausentes?"
+        modal: true
+        width: Math.min(window.width - 40, 480)
+        anchors.centerIn: parent
+        footer: DialogButtonBox {
+            Button { text: "Voltar"; onClicked: missingExport.close() }
+            Button { text: "Exportar mesmo assim"; onClicked: { missingExport.close(); saveVideoFile.open() } }
+        }
+        contentItem: Label {
+            text: projectController.missingCount + " clipe(s) ainda sem mídia. A exportação preserva o tempo, mas essas partes não terão a mídia original. Reconecte os arquivos ou confirme a exportação."
+            wrapMode: Text.WordWrap; color: foreground
+        }
+    }
+    Dialog {
+        id: warningDetails
+        title: "Avisos de mídia"
+        modal: true
+        width: Math.min(window.width - 40, 600)
+        height: Math.min(window.height - 60, 400)
+        anchors.centerIn: parent
+        standardButtons: Dialog.Close
+        contentItem: ListView {
+            clip: true
+            spacing: 8
+            model: projectController.warnings
+            delegate: Label { width: ListView.view.width; text: modelData; wrapMode: Text.WordWrap; color: foreground }
+            ScrollBar.vertical: ScrollBar {}
+        }
+    }
     FileDialog {
         id: scriptFile
         title: "Importar instruções JSON"
@@ -286,22 +347,26 @@ ApplicationWindow {
                 Label { text: "Bem-vindo ao AutoMake"; font.pixelSize: 30; font.bold: true; color: foreground }
                 Label { text: "Editor local orientado por roteiro e JSON — protótipo de interface"; color: foreground }
                 Button { text: "+ Criar projeto pelo JSON"; onClicked: scriptFile.open() }
+                Button { text: "Abrir demonstração incluída"; visible: projectController.demoAvailable; onClicked: demoFolder.open() }
+                Label { text: videoEngine.meltPath ? "Motor de vídeo configurado" : "Para reproduzir e exportar, prepare o motor de vídeo."; color: foreground; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Button { text: "Recuperar revisão anterior"; onClicked: recoveryFile.open() }
                 Label { text: "Projetos recentes"; color: foreground; font.bold: true }
                 ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: projectController.recentProjects()
-                    delegate: Button {
+                    model: projectController.recentProjectPaths
+                    delegate: RowLayout {
                         width: ListView.view.width
-                        text: modelData
-                        onClicked: {
-                            if (projectController.openProject(modelData))
-                                window.showingEditor = true
-                            else
-                                errorPopup.open()
+                        Button {
+                            Layout.fillWidth: true
+                            text: modelData
+                            onClicked: {
+                                if (projectController.openProject(modelData)) window.showingEditor = true
+                                else window.tryEdit(false)
+                            }
                         }
+                        Button { text: "Remover da lista"; onClicked: projectController.forgetRecent(modelData) }
                     }
                 }
             }
@@ -356,7 +421,7 @@ ApplicationWindow {
                     Button {
                         text: proxyPreview.busy ? "Preparando..." : "Preparar prévia"
                         enabled: !proxyPreview.busy && !videoEngine.busy && !framePreview.busy && projectController.totalFrames > 0
-                        onClicked: proxyPreview.prepare(projectController.projectPath, videoEngine.meltPath)
+                        onClicked: window.requestPreview()
                     }
                     Button {
                         text: proxyPreview.player.playing ? "Pausar" : "Reproduzir"
@@ -371,7 +436,7 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Label {
-                        text: "Timeline — mover, aparar, excluir e desfazer (arrastar em desenvolvimento)"
+                        text: "Timeline — mover, aparar e dividir"
                         color: foreground
                         Layout.fillWidth: true
                     }
@@ -389,8 +454,8 @@ ApplicationWindow {
                     }
                     Button {
                         text: videoEngine.busy ? "Exportando..." : "Exportar MP4"
-                        enabled: !videoEngine.busy && !proxyPreview.busy && !framePreview.busy
-                        onClicked: saveVideoFile.open()
+                        enabled: !videoEngine.busy && !proxyPreview.busy && !framePreview.busy && projectController.totalFrames > 0
+                        onClicked: window.requestExport()
                     }
                     Button {
                         text: "Cancelar"
@@ -404,11 +469,11 @@ ApplicationWindow {
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                 }
-                Label {
-                    text: videoEngine.status
-                    color: foreground
-                    elide: Text.ElideRight
+                RowLayout {
                     Layout.fillWidth: true
+                    Label { text: videoEngine.status; color: foreground; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Button { text: "Pasta do projeto"; enabled: projectController.projectFolderUrl.length > 0; onClicked: Qt.openUrlExternally(projectController.projectFolderUrl) }
+                    Button { text: "Pasta do MP4"; enabled: videoEngine.outputFolderUrl.length > 0; onClicked: Qt.openUrlExternally(videoEngine.outputFolderUrl) }
                 }
                 TimelinePanel {
                     id: timelinePanel
@@ -499,7 +564,11 @@ ApplicationWindow {
                         }
                     }
                 }
-                Label { text: "Avisos: " + projectController.warnings.length; color: foreground }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "Mídias ausentes: " + projectController.missingCount + " · Avisos: " + projectController.warnings.length; color: foreground; Layout.fillWidth: true }
+                    Button { text: "Ver avisos"; enabled: projectController.warnings.length > 0; onClicked: warningDetails.open() }
+                }
             }
         }
     }

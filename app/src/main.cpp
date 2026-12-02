@@ -289,6 +289,34 @@ int main(int argc, char **argv) {
         qInfo() << "Recuperação criada sem substituir projeto atual.";
         return 0;
     }
+    const int demoCli = args.indexOf("--demo-smoke");
+    if (demoCli != -1) {
+        if (args.size() != demoCli + 2) return 172;
+        ProjectController demo;
+        if (!demo.demoAvailable() || !demo.importDemo(args.at(demoCli+1))
+            || demo.clips().size() != 13 || demo.missingCount() != 0
+            || !demo.warnings().isEmpty()) return 173;
+        const auto before = demo.clips();
+        if (demo.importDemo(args.at(demoCli+1)) || demo.clips() != before) return 174;
+        qInfo() << "Demo integrada: 13 clipes, pasta existente preservada.";
+        return 0;
+    }
+    const int cancelCli = args.indexOf("--cancel-render-smoke");
+    if (cancelCli != -1) {
+        if (args.size() != cancelCli + 4) return 175;
+        const QString output = args.at(cancelCli+2);
+        if (QFile::exists(output) || !videoEngine.setMeltPath(args.at(cancelCli+3))) return 176;
+        QObject::connect(&videoEngine, &VideoEngineAdapter::renderCancelled, &app, [&]() {
+            qInfo() << "Exportação cancelada, sem MP4 parcial.";
+            app.exit(!videoEngine.busy() && !QFile::exists(output) && videoEngine.error().isEmpty() ? 0 : 177);
+        });
+        QObject::connect(&videoEngine, &VideoEngineAdapter::renderCompleted, &app, [&]() { app.exit(178); });
+        QObject::connect(&videoEngine, &VideoEngineAdapter::renderFailed, &app, [&]() { app.exit(179); });
+        if (!videoEngine.renderProject(args.at(cancelCli+1), output)) return 180;
+        QTimer::singleShot(0, &app, [&]() { videoEngine.cancelRender(); });
+        QTimer::singleShot(15000, &app, [&]() { app.exit(181); });
+        return app.exec();
+    }
     const int importCli = args.indexOf("--import-smoke");
     if (importCli != -1) {
         if (args.size() != importCli + 4) return 41;

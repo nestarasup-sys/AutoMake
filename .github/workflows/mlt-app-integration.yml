@@ -322,6 +322,19 @@ jobs:
           Copy-Item out/project.automake.json out/recovery-original.json
           python tools/run_gui_program.py --timeout 30 $exe --recovery-smoke "$env:GITHUB_WORKSPACE/out/recovery-original.json" overlay "$env:GITHUB_WORKSPACE/out/recovered.json"
           if ($LASTEXITCODE -ne 0) { throw "Falha no teste de recuperação" }
+      - name: Cancelar render e verificar ausência de MP4 parcial
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
+          $output = Join-Path $env:GITHUB_WORKSPACE "out/cancelled.mp4"
+          python tools/run_gui_program.py --timeout 30 $exe --cancel-render-smoke $project $output $melt
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $output)) { throw "Cancelamento não foi limpo" }
+          if (@(Get-ChildItem out -Force -Directory -Filter ".automake-render-*").Count -ne 0) { throw "Staging não removido" }
       - name: Executar exportação pelo próprio AutoMake C++/Qt
         shell: pwsh
         env:

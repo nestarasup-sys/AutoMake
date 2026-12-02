@@ -78,6 +78,10 @@ int timelineUiSmoke(ProjectController &project, QObject *root) {
     if (!click(window,"timeline-undo") || !state(project,30,1,35)) return 135;
     if (!click(window,"timeline-redo") || !state(project,35,1,30)) return 136;
     if (!click(window,"timeline-fit") || panel->property("pixelsPerFrame").toDouble() != panel->property("fitPixelsPerFrame").toDouble()) return 129;
+    if (project.projectFolderUrl().isEmpty() || project.missingCount() != 0 || !project.recentProjects().contains(project.projectPath())) return 169;
+    project.forgetRecent(project.projectPath());
+    if (project.recentProjects().contains(project.projectPath())) return 170;
+    if (!QFile::exists(project.projectPath())) return 171;
     ProjectController reopened;
     if (!reopened.openProject(project.projectPath()) || !state(reopened,35,1,30)) return 130;
     qInfo() << "Qt Quick UI: seleção, arrasto horizontal/vertical, trim bilateral, undo/redo, zoom e reabertura aprovados.";

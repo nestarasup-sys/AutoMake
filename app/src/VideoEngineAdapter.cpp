@@ -35,6 +35,16 @@ VideoEngineAdapter::VideoEngineAdapter(QObject *parent)
             this, [this](int code, QProcess::ExitStatus exitStatus) {
         if (!m_busy) return;
         m_busy = false;
+        if (m_cancelled) {
+            m_cancelled = false;
+            m_stagingDir.reset();
+            m_tempDir.reset();
+            m_error.clear();
+            m_status = "Exportação cancelada. Nenhum MP4 incompleto foi publicado.";
+            emit stateChanged();
+            emit renderCancelled();
+            return;
+        }
         const bool produced = QFileInfo(m_stagedOutput).isFile()
                            && QFileInfo(m_stagedOutput).size() > 1000;
         if (code == 0 && exitStatus == QProcess::NormalExit && produced) {
@@ -65,6 +75,9 @@ VideoEngineAdapter::~VideoEngineAdapter() {
     }
 }
 
+QString VideoEngineAdapter::outputFolderUrl() const {
+    return m_lastOutput.isEmpty() ? QString() : QUrl::fromLocalFile(QFileInfo(m_lastOutput).absolutePath()).toString();
+}
 void VideoEngineAdapter::beginStatus(const QString &status) {
     m_status = status;
     emit stateChanged();
@@ -101,6 +114,7 @@ bool VideoEngineAdapter::renderProject(const QString &projectFile,
                                        const QString &outputFile) {
     if (m_busy || m_process.state() != QProcess::NotRunning) return false;
     m_error.clear();
+    m_cancelled = false;
     m_logTail.clear();
     const QString source = localPath(projectFile);
     const QString output = localPath(outputFile);
@@ -172,6 +186,7 @@ bool VideoEngineAdapter::renderProject(const QString &projectFile,
 }
 void VideoEngineAdapter::cancelRender() {
     if (!m_busy) return;
+    m_cancelled = true;
     m_process.kill();
-    // Finished callback registra a interrupção; não apaga o projeto.
+    // Finished callback cleans staging, without publishing or reporting an error.
 }
