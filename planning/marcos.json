@@ -63,8 +63,8 @@
         {
           "id": "long_preview",
           "title": "Prévia estável de vídeo com no mínimo 3 minutos",
-          "done": false,
-          "evidence": null
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46858393080"
         }
       ]
     },
@@ -131,10 +131,8 @@
         {
           "id": "backup_recovery",
           "title": "Backup e recuperação de projeto verificáveis",
-          "done": false,
-          "evidence": null,
-          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46858052637",
-          "remaining": "Integração atualizada e teste manual de recuperação"
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46859309562"
         },
         {
           "id": "beta_release",

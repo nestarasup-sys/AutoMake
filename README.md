@@ -1,5 +1,13 @@
 # AutoMake
 
+## Fechamento da rodada — 02/12/2026
+
+- PR #16 mergeada em [0a6b5954](https://github.com/nestarasup-sys/AutoMake/commit/0a6b5954f499129d39072a615d25cdbdaf7bc836): recuperação de revisão anterior, proteção contra reimportação e alteração externa; [CI integrado 46859309562](https://github.com/nestarasup-sys/AutoMake/actions/runs/46859309562) e build Windows 46859309731 aprovados. Backup de uma revisão, teste de interrupção abrupta e diálogo manual ainda necessários.
+- PR #17 mergeada em [bbe8e83a](https://github.com/nestarasup-sys/AutoMake/commit/bbe8e83a6e7bbd97edbb6e9eb5c3b28c100d5555): [CI 46858393080](https://github.com/nestarasup-sys/AutoMake/actions/runs/46858393080) aprovou reprodução contínua 180 s; 5400 frames, 8438 buffers, 180007854 us de áudio, relógio 180211 ms, posição final 180010 ms. Timestamps finais vídeo 180000000 us e áudio 180010666 us. Não prova som audível em hardware real.
+- **9/23 gates comprovados**: backup/recuperação e preview longo agora marcados com evidência. Gate de áudio sincronizado em uso real permanece pendente. A PR #18 de pacote isolado segue em validação no CI 46859579027; não publicar como release estável.
+- Próxima ação: conferir pacote isolado, revalidar/mergear #18, gerar prévia da main completa e realizar teste manual em Windows real, áudio/relink/arrasto/documentário com narração humana. Distribuição legal do runtime MLT ainda pendente.
+
+
 ## Rodada atual — player aprovado, divisão e títulos integrados (02/12/2026)
 
 **Visão de produto:** IA externa gera JSON, AutoMake cria projeto editável de documentário; não reduzir o produto a um editor manual.
