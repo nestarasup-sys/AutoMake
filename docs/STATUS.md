@@ -34,3 +34,7 @@ A compilação básica C++20/Qt6/MSVC no Windows 2022 foi concluída com sucesso
 ## Validação Windows adicional confirmada
 
 O workflow [Qt Windows — execução 46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) concluiu com sucesso: compilação MSVC 2022, teste automatizado da inicialização QML (headless) e empacotamento por windeployqt. O GitHub disponibiliza o artefato `AutoMake-Windows-prototipo` até 16/12/2026. Isso **não** valida execução na máquina AMD do usuário, player, exportação ou timeline arrastável. Estado: protótipo de interface compilável e empacotado.
+
+## Bibliotecas comunitárias e downloads confirmados
+
+Foi concluída comparação de bibliotecas: MLT será primeira prova de conceito de motor e libopenshot será alternativa. Versões selecionadas: MLT v7.42.0; libopenshot v1.1.1. Códigos oficiais foram obtidos e os checkouts verificados por GitHub Actions Windows no workflow https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386 (duas tarefas aprovadas). Script de download: scripts/obter-componentes.ps1; catálogo e decisões: docs/COMPONENTES-COMUNIDADE.md. Também avaliados OpenTimelineIO, Manim, Blender, whisper.cpp e Windows SAPI para etapas futuras. **Sem build nem renderização real dos motores ainda.**
