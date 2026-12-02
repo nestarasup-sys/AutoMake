@@ -1,0 +1,47 @@
+# AutoMake
+
+Editor de vídeo automatizado por instruções JSON, com projeto editável e foco inicial em **Windows 11 / AMD Ryzen + Radeon**.
+
+> **Status atual: protótipo de arquitetura e importação.** O projeto ainda não reproduz nem renderiza vídeos, e a interface Qt/C++ ainda não foi compilada em Windows. Não é um editor pronto para uso.
+
+## Objetivo
+
+Você escreve um roteiro, uma IA gera um arquivo JSON declarativo e o AutoMake importa o arquivo, localiza vídeos/imagens/áudios nas pastas escolhidas, monta cenas e deixa cada elemento editável. Mídias ausentes **não são substituídas automaticamente**: permanecem como espaços na timeline com aviso.
+
+## Código
+
+- `app/`: protótipo C++20 + Qt 6/QML com tela inicial, temas claro/escuro e visualização dos clipes.
+- `tools/automake_import.py`: importador Python de referência (biblioteca padrão).
+- `schemas/`: contrato JSON v1 inicial.
+- `examples/`: roteiro demonstrativo "Peixes desaparecidos".
+- `tests/`: testes de importação e segurança.
+- `.github/workflows/`: testes automáticos Python no GitHub Actions.
+- `docs/`: plano técnico, status e instruções de desenvolvimento.
+
+## Testar o importador
+
+```bash
+python -m unittest discover -s tests -v
+python tools/automake_import.py examples/peixes-desaparecidos.json --media-dir examples --output-dir AutoMakeProjects/Demo
+```
+
+O projeto importado será salvo como `AutoMakeProjects/Demo/project.automake.json`, com avisos quando arquivos de mídia não forem encontrados.
+
+## Construção Qt (não validada em Windows)
+
+Requisitos: MSVC C++20, CMake 3.21+, Qt 6.5+ (Core, Gui, Qml, Quick, Quick Controls 2).
+
+```powershell
+cmake -S app -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64"
+cmake --build build --config Release
+```
+
+O caminho do Qt deve ser ajustado à instalação local. O motor libopenshot ainda precisa ser avaliado; MLT é alternativa.
+
+## Estado e próximos passos
+
+Veja [ROADMAP](docs/ROADMAP.md) e [STATUS](docs/STATUS.md).
+
+## Licença
+
+Repositório público, **sem licença de reutilização concedida neste momento**. As dependências (Qt, FFmpeg, libopenshot, Blender, vozes) terão licenças analisadas antes da distribuição de binários.
