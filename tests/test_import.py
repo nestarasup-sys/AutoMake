@@ -48,6 +48,26 @@ class ImporterTests(unittest.TestCase):
             self.assertTrue((path.parent/'input'/'automake-script.json').is_file())
             self.assertTrue((path.parent/'renders').is_dir())
 
+    def test_existing_project_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            source = BASE / "examples" / "peixes-desaparecidos.json"
+            target, _ = write_project(source, root, [])
+            before = target.read_bytes()
+            with self.assertRaises(ImportErrorAutoMake):
+                write_project(source, root, [])
+            self.assertEqual(target.read_bytes(), before)
+
+    def test_nonempty_destination_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sentinel = root / "keep.txt"
+            sentinel.write_text("preserve", encoding="utf-8")
+            with self.assertRaises(ImportErrorAutoMake):
+                write_project(BASE / "examples" / "peixes-desaparecidos.json", root, [])
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "preserve")
+            self.assertFalse((root / "project.automake.json").exists())
+
     def test_duplicate_scene_ids_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.sample['scenes'].append(self.sample['scenes'][0].copy())

@@ -80,6 +80,24 @@ int main(int argc, char **argv) {
         }
         return 76;
     }
+    const int recoveryCli = args.indexOf("--recovery-smoke");
+    if (recoveryCli != -1) {
+        if (args.size() != recoveryCli + 4) return 101;
+        ProjectController editor;
+        const QString path = args.at(recoveryCli+1);
+        const QString target = args.at(recoveryCli+3);
+        if (!editor.openProject(path)) return 102;
+        const auto before = editor.clips();
+        if (!editor.shiftClip(args.at(recoveryCli+2), -5)) return 103;
+        const auto after = editor.clips();
+        if (before == after || !editor.recoverProject(path + ".previous.json", target)
+            || editor.clips() != before) return 104;
+        if (editor.recoverProject(path + ".previous.json", target)) return 105;
+        ProjectController original;
+        if (!original.openProject(path) || original.clips() != after) return 106;
+        qInfo() << "Recuperação criada sem substituir projeto atual.";
+        return 0;
+    }
     const int importCli = args.indexOf("--import-smoke");
     if (importCli != -1) {
         if (args.size() != importCli + 4) return 41;

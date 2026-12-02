@@ -166,6 +166,25 @@ jobs:
             throw "Formato/escala do PNG de preview inválido"
           }
           Write-Host "Preview real validado: frames 0 e 45 geraram PNGs distintos com 640x360"
+      - name: Verificar proteção contra reimportação e recuperar revisão anterior
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $source = Join-Path $env:GITHUB_WORKSPACE "examples/peixes-desaparecidos.json"
+          $media = Join-Path $env:GITHUB_WORKSPACE "examples"
+          $dest = Join-Path $env:GITHUB_WORKSPACE "out/documentario"
+          $project = Join-Path $dest "project.automake.json"
+          $before = (Get-FileHash -LiteralPath $project).Hash
+          python tools/run_gui_program.py --timeout 30 $exe --import-smoke $source $media $dest
+          if ($LASTEXITCODE -ne 42 -or (Get-FileHash -LiteralPath $project).Hash -ne $before) {
+            throw "Reimportação não foi recusada sem modificar projeto"
+          }
+          Copy-Item out/project.automake.json out/recovery-original.json
+          python tools/run_gui_program.py --timeout 30 $exe --recovery-smoke "$env:GITHUB_WORKSPACE/out/recovery-original.json" overlay "$env:GITHUB_WORKSPACE/out/recovered.json"
+          if ($LASTEXITCODE -ne 0) { throw "Falha no teste de recuperação" }
       - name: Executar exportação pelo próprio AutoMake C++/Qt
         shell: pwsh
         env:

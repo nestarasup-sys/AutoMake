@@ -63,10 +63,40 @@ bool ProjectController::loadProject(const QString &input) {
     return true;
 }
 bool ProjectController::openProject(const QString &path) { return loadProject(path); }
+bool ProjectController::recoverProject(const QString &backupPath, const QString &destinationPath) {
+    const QString source = nativePath(backupPath);
+    const QString target = nativePath(destinationPath);
+    QFile backup(source);
+    const QFileInfo targetInfo(target);
+    if (!source.endsWith(".previous.json", Qt::CaseInsensitive)
+        || !backup.open(QIODevice::ReadOnly) || backup.size() > 8 * 1024 * 1024
+        || targetInfo.exists() || targetInfo.isSymLink()
+        || !target.endsWith(".json", Qt::CaseInsensitive)) {
+        setError("Escolha um backup válido e um novo arquivo JSON para recuperação."); return false;
+    }
+    const auto bytes = backup.readAll();
+    const auto root = QJsonDocument::fromJson(bytes).object();
+    if (root.value("projectVersion").toString() != "0.1.0" || !root.value("clips").isArray()) {
+        setError("Backup incompatível ou corrompido."); return false;
+    }
+    backup.close();
+    // QFile::copy refuses existing destinations, preserving the backup and original.
+    if (!QFile::copy(source, target)) {
+        setError("Não foi possível criar a cópia recuperada."); return false;
+    }
+    return loadProject(target);
+}
 bool ProjectController::importScript(const QString &scriptPath, const QString &mediaFolder, const QString &projectFolder) {
     setError({});
     const QString sourcePath = nativePath(scriptPath);
     const QString destinationPath = nativePath(projectFolder);
+    if (destinationPath.trimmed().isEmpty()) { setError("Escolha uma pasta nova."); return false; }
+    const QFileInfo destinationInfo(destinationPath);
+    const QDir destination(destinationPath);
+    if (destinationInfo.isSymLink() || (destinationInfo.exists() &&
+        (!destinationInfo.isDir() || !destination.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).isEmpty()))) {
+        setError("A pasta do novo projeto deve estar vazia. Nenhum arquivo existente foi alterado."); return false;
+    }
     const QString mediaPath = nativePath(mediaFolder);
     QFile source(sourcePath);
     if (!source.open(QIODevice::ReadOnly) || source.size() > 8 * 1024 * 1024) {
@@ -270,18 +300,18 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
         setError("Não foi possível criar a pasta do projeto.");
         return false;
     }
-    QFile::remove(destinationPath + "/input/automake-script.json");
     if (!QFile::copy(sourcePath, destinationPath + "/input/automake-script.json")) {
         setError("Não foi possível copiar o JSON de origem.");
         return false;
     }
-    QSaveFile save(destinationPath + "/project.automake.json");
-    if (!save.open(QIODevice::WriteOnly)
-        || save.write(QJsonDocument(project).toJson(QJsonDocument::Indented)) < 0
-        || !save.commit()) {
+    QFile save(destinationPath + "/project.automake.json");
+    const auto payload = QJsonDocument(project).toJson(QJsonDocument::Indented);
+    if (!save.open(QIODevice::WriteOnly | QIODevice::NewOnly)
+        || save.write(payload) != payload.size() || !save.flush()) {
         setError("Não foi possível salvar o projeto.");
         return false;
     }
+    save.close();
     return loadProject(destinationPath + "/project.automake.json");
 }
 
@@ -326,9 +356,29 @@ bool ProjectController::saveState(const QJsonObject &next) {
         setError("Abra um projeto antes de editar.");
         return false;
     }
+    // Keep the previous saved revision and refuse to clobber outside edits.
+    QFile current(m_projectPath);
+    if (!current.open(QIODevice::ReadOnly) || current.size() > 8 * 1024 * 1024) {
+        setError("Projeto removido ou inacessível. Abra uma cópia de recuperação."); return false;
+    }
+    const QByteArray oldBytes = current.readAll();
+    current.close();
+    if (QJsonDocument::fromJson(oldBytes).object() != m_projectData) {
+        setError("O projeto mudou fora do AutoMake. Reabra-o antes de editar."); return false;
+    }
+    const QString backupPath = m_projectPath + ".previous.json";
+    const QFileInfo backupInfo(backupPath);
+    if (backupInfo.isSymLink() || (backupInfo.exists() && !backupInfo.isFile())) {
+        setError("Caminho de backup inseguro."); return false;
+    }
+    QSaveFile backup(backupPath);
+    if (!backup.open(QIODevice::WriteOnly) || backup.write(oldBytes) != oldBytes.size() || !backup.commit()) {
+        setError("Não foi possível salvar a revisão anterior. A edição foi cancelada."); return false;
+    }
+    const QByteArray payload = QJsonDocument(next).toJson(QJsonDocument::Indented);
     QSaveFile save(m_projectPath);
     if (!save.open(QIODevice::WriteOnly)
-        || save.write(QJsonDocument(next).toJson(QJsonDocument::Indented)) < 0
+        || save.write(payload) != payload.size()
         || !save.commit()) {
         setError("Não foi possível salvar a edição.");
         return false;

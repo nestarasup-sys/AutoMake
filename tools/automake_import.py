@@ -164,6 +164,8 @@ def write_project(script_file, output_dir, media_dirs):
     project = make_project(data, media_dirs)
     root = Path(output_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
+    if any(root.iterdir()):
+        raise ImportErrorAutoMake("A pasta do novo projeto deve estar vazia")
     inp = root / "input"
     inp.mkdir(exist_ok=True)
     for folder in ("cache", "renders", "proxies", "thumbnails", "logs"):
@@ -171,9 +173,9 @@ def write_project(script_file, output_dir, media_dirs):
     # JSON não é código: preservar a fonte do usuário sem executar nada.
     shutil.copy2(script_file, inp / "automake-script.json")
     target = root / "project.automake.json"
-    temp = root / "project.automake.json.tmp"
-    temp.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(temp, target)
+    # Exclusive creation prevents a second import from replacing existing data.
+    with target.open("x", encoding="utf-8") as handle:
+        json.dump(project, handle, ensure_ascii=False, indent=2)
     return target, project
 
 def main():

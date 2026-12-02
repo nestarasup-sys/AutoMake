@@ -33,6 +33,7 @@ public:
     bool darkTheme() const { return m_darkTheme; }
     void setDarkTheme(bool dark);
     Q_INVOKABLE bool importScript(const QString &scriptPath, const QString &mediaFolder, const QString &projectFolder);
+    Q_INVOKABLE bool recoverProject(const QString &backupPath, const QString &destinationPath);
     Q_INVOKABLE bool openProject(const QString &filePath);
     Q_INVOKABLE QStringList recentProjects() const;
     Q_INVOKABLE bool relinkClip(const QString &id, const QString &filePath);
