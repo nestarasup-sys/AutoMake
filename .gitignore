@@ -30,3 +30,6 @@ logs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Clones de dependências obtidos pela comunidade
+external/
