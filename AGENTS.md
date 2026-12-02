@@ -2,6 +2,12 @@
 
 **Aplicação:** todo o repositório `nestarasup-sys/AutoMake`. Idioma padrão do projeto: português brasileiro.
 
+## Marco de integração do motor (02/12/2026)
+
+- **Exportação real pelo próprio AutoMake.exe C++/Qt validada** no [CI 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) com 90 quadros, MP4 e áudio. Backend atual lança melt.exe externo, não o embute/linka.
+- Editor QML possui botão experimental de exportação MP4. `ProjectController` recebeu movimentação, trim, exclusão e undo/redo com salvamento. **A última alteração de edição ainda precisa da confirmação do CI mais recente.**
+- Próximo: corrigir/verificar os testes de edição, depois player/seek e timeline arrastável. Guia: [EXPORTACAO-MLT-APP.md](docs/EXPORTACAO-MLT-APP.md).
+
 ## Estado verificado mais recente
 
 - **21 fontes verificadas por SHA e empacotadas em 4 grupos** no [CI 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139); Blender é apenas ferramenta externa, não download automático.
