@@ -149,9 +149,11 @@ Item {
                         property real dragX: 0
                         property real dragY: 0
                         property real trimX: 0
-                        x: modelData.timelineStartFrame * root.pixelsPerFrame + dragX
+                        property real trimStartX: 0
+                        readonly property bool canTrimStart: ["video", "audio", "image", "text"].indexOf(modelData.type) >= 0 && (!modelData.animation || Object.keys(modelData.animation).length === 0)
+                        x: modelData.timelineStartFrame * root.pixelsPerFrame + dragX + trimStartX
                         y: modelData.track * root.laneHeight + 10 + dragY
-                        width: Math.max(12, modelData.durationFrames * root.pixelsPerFrame + trimX)
+                        width: Math.max(12, modelData.durationFrames * root.pixelsPerFrame + trimX - trimStartX)
                         height: 36
                         radius: 5
                         z: 2
@@ -171,6 +173,7 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             anchors.rightMargin: Math.min(10, clipBlock.width / 3)
+                            anchors.leftMargin: clipBlock.canTrimStart ? Math.min(10, clipBlock.width / 3) : 0
                             preventStealing: true
                             property point origin
                             onPressed: function(mouse) {
@@ -192,6 +195,40 @@ Item {
                             }
                             onCanceled: { clipBlock.dragX = 0; clipBlock.dragY = 0 }
                             onDoubleClicked: root.seek(modelData.timelineStartFrame)
+                        }
+                        Rectangle {
+                            objectName: "timeline-trim-start-" + modelData.id
+                            visible: clipBlock.canTrimStart
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: Math.min(10, clipBlock.width / 3)
+                            radius: 3
+                            color: "#c3d4ec"
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.SizeHorCursor
+                                preventStealing: true
+                                property real originX
+                                onPressed: function(mouse) {
+                                    root.selectedClipId = modelData.id
+                                    originX = mapToItem(scroller.contentItem, mouse.x, mouse.y).x
+                                }
+                                onPositionChanged: function(mouse) {
+                                    if (!pressed) return
+                                    const limit = modelData.type === "text" ? modelData.timelineStartFrame
+                                        : Math.min(modelData.timelineStartFrame, modelData.sourceInFrame || 0)
+                                    clipBlock.trimStartX = Math.max(-limit * root.pixelsPerFrame,
+                                        Math.min((modelData.durationFrames - 1) * root.pixelsPerFrame,
+                                            mapToItem(scroller.contentItem, mouse.x, mouse.y).x-originX))
+                                }
+                                onReleased: {
+                                    const delta = Math.round(clipBlock.trimStartX/root.pixelsPerFrame)
+                                    clipBlock.trimStartX = 0
+                                    if (delta !== 0 && !controller.trimClipStart(modelData.id, delta)) root.editFailed(controller.error)
+                                }
+                                onCanceled: clipBlock.trimStartX = 0
+                            }
                         }
                         Rectangle {
                             objectName: "timeline-trim-" + modelData.id
@@ -236,7 +273,7 @@ Item {
         }
         Label {
             Layout.fillWidth: true
-            text: "Arraste clipes entre faixas; use a borda direita para aparar. Dois cliques buscam o quadro."
+            text: "Arraste clipes entre faixas; use as bordas para aparar (esquerda sem animação). Dois cliques buscam o quadro."
             color: "#a9b2c0"
             font.pixelSize: 11
             elide: Text.ElideRight

@@ -10,6 +10,11 @@
 #include <QElapsedTimer>
 #include <QMediaDevices>
 #include <QAudioDevice>
+#include <QAudioFormat>
+#include <QMediaPlayer>
+#include <QFileInfo>
+#include <QUrl>
+#include <cmath>
 
 // Exercise actual decoded video frames and audio buffers, not merely stream metadata.
 int playbackSmoke(QGuiApplication &app, const QString &project, const QString &melt) {
@@ -176,5 +181,56 @@ int longPlaybackSmoke(QGuiApplication &app, const QString &project, const QStrin
         app.exit(114);
     });
     if (!proxy.prepare(project, melt)) return 110;
+    return app.exec();
+}
+
+int measureAudioGain(QGuiApplication &app, const QString &original, const QString &edited, double expectedDb) {
+    if (!QFileInfo(original).isFile() || !QFileInfo(edited).isFile() || !std::isfinite(expectedDb)) return 156;
+    QMediaPlayer player;
+    QAudioBufferOutput output;
+    player.setAudioBufferOutput(&output);
+    double squares[2] = {0,0};
+    qint64 counts[2] = {0,0};
+    int stage = 0;
+    bool finishing = false;
+    QObject::connect(&output, &QAudioBufferOutput::audioBufferReceived, &app, [&](const QAudioBuffer &b) {
+        if (finishing || !b.isValid() || b.startTime() < 0) return;
+        // Middle of synthetic tone: exclude AAC priming and end padding.
+        const auto fmt = b.format();
+        if (fmt.bytesPerSample() <= 0 || fmt.sampleRate() <= 0 || fmt.channelCount() <= 0) return;
+        const char *data = b.constData<char>();
+        for (int i=0; i<b.frameCount(); ++i) {
+            const qint64 time = b.startTime() + qint64(i)*1000000/fmt.sampleRate();
+            if (time < 500000 || time >= 2500000) continue;
+            for (int c=0; c<fmt.channelCount(); ++c) {
+                const float sample = fmt.normalizedSampleValue(data + (qint64(i)*fmt.channelCount()+c)*fmt.bytesPerSample());
+                squares[stage] += double(sample)*sample;
+                ++counts[stage];
+            }
+        }
+    });
+    QObject::connect(&player, &QMediaPlayer::errorOccurred, &app, [&](QMediaPlayer::Error, const QString &error) {
+        qCritical() << "Audio decode failed:" << error; app.exit(157);
+    });
+    QObject::connect(&player, &QMediaPlayer::mediaStatusChanged, &app, [&](QMediaPlayer::MediaStatus status) {
+        if (status != QMediaPlayer::EndOfMedia || finishing) return;
+        finishing = true;
+        if (counts[stage] < 16000 || squares[stage] <= 0) { app.exit(158); return; }
+        if (stage == 0) {
+            QTimer::singleShot(150, &app, [&]() {
+                stage = 1; finishing = false;
+                player.setSource(QUrl::fromLocalFile(QFileInfo(edited).absoluteFilePath()));
+                player.play();
+            });
+        } else {
+            const double a = std::sqrt(squares[0]/counts[0]), b = std::sqrt(squares[1]/counts[1]);
+            const double db = 20*std::log10(b/a);
+            qInfo() << "Measured gain:" << db << "dB; samples" << counts[0] << counts[1] << "RMS" << a << b;
+            app.exit(a >= 0.003 && std::abs(db-expectedDb) <= 1.5 ? 0 : 159);
+        }
+    });
+    QTimer::singleShot(35000, &app, [&]() { qCritical() << "Audio measurement timeout"; app.exit(160); });
+    player.setSource(QUrl::fromLocalFile(QFileInfo(original).absoluteFilePath()));
+    player.play();
     return app.exec();
 }
