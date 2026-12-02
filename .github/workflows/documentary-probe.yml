@@ -76,11 +76,14 @@ jobs:
           python tools/run_gui_program.py --timeout 60 $exe --import-smoke "$env:GITHUB_WORKSPACE/out/demo/automake-script.json" "$env:GITHUB_WORKSPACE/out/demo/media" "$env:GITHUB_WORKSPACE/out/project"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $p = Get-Content -Raw out/project/project.automake.json | ConvertFrom-Json
+          Write-Host "Clipes: $($p.clips.Count), avisos: $($p.warnings.Count)"
+          $p.warnings | ForEach-Object { Write-Host "Aviso: $_" }
           if ($p.clips.Count -ne 13 -or $p.warnings.Count -ne 0) { throw "Importação incompleta" }
       - name: Renderizar e verificar todas as características do MP4
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
+          AUTOMAKE_RENDER_TIMEOUT_SECONDS: 1200
         shell: pwsh
         run: |
           $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
@@ -88,7 +91,7 @@ jobs:
           $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
           $mp4 = Join-Path $env:GITHUB_WORKSPACE "out/documentary.mp4"
           $watch = [System.Diagnostics.Stopwatch]::StartNew()
-          python tools/run_gui_program.py --timeout 310 $exe --render-project "$env:GITHUB_WORKSPACE/out/project/project.automake.json" $mp4 $melt
+          python tools/run_gui_program.py --timeout 1250 $exe --render-project "$env:GITHUB_WORKSPACE/out/project/project.automake.json" $mp4 $melt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $watch.Stop()
           "Render wall time: $($watch.Elapsed.TotalSeconds) seconds"

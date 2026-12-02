@@ -168,6 +168,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
           QT_MEDIA_BACKEND: ffmpeg
+          QT_LOGGING_RULES: "qt.multimedia.ffmpeg.*=true"
         run: |
           $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
           $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
