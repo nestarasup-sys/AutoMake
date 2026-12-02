@@ -46,7 +46,7 @@
 
 - **GitHub público (fonte do código):** https://github.com/nestarasup-sys/AutoMake (branch `main`).
 - **CI:** https://github.com/nestarasup-sys/AutoMake/actions .
-- **Issues principais:** https://github.com/nestarasup-sys/AutoMake/issues/1 (Windows), /issues/2 (engine), /issues/3 (timeline).
+- **Issues principais:** https://github.com/nestarasup-sys/AutoMake/issues/1 (Windows), https://github.com/nestarasup-sys/AutoMake/issues/2 (motor de vídeo), https://github.com/nestarasup-sys/AutoMake/issues/3 (timeline), https://github.com/nestarasup-sys/AutoMake/issues/4 (dependências/licenças).
 - **Drive, para documentação complementar:** https://drive.google.com/drive/folders/1MyeT0dU4Vn8GrJYE1LuAbcJYPRwUdsPj .
 - **Documento geral:** https://docs.google.com/document/d/1Rf1AXiQcbN2J7S4IFO_GMjhf1UR35rbPcsioLd-Yr6E/edit
 - **Arquitetura anterior no Drive:** https://docs.google.com/document/d/1nZPJsqGHayy2Q8R7A61ArSywE0VS-GuWjg_IcJx7Arc/edit
