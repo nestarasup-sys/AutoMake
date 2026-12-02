@@ -63,3 +63,7 @@
 - [Contexto de sucessão](../handoff/CONTEXTO_SUCESSAO.md)
 
 A auditoria não declara "tudo implementado". Seu objetivo é localizar os gargalos reais e convertê-los em testes de software.
+
+## Verificações posteriores à auditoria (02/12/2026)
+
+A auditoria iniciou com 47 arquivos; depois foram adicionados código e testes. Os achados foram parcialmente resolvidos: preview por PNG com seeking em `FramePreviewAdapter` passou [CI 46839275588](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839275588); `TimelinePanel.qml` compila mas requer teste manual de mouse; texto `qtext` aparece no PNG ([CI 46839867684](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839867684)); narração `narration.assetId` funciona em Python+C++ com placeholders ([CI 46840469465](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465)); teste formal JSON Schema com 47 testes passou ([CI 46840707890](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840707890)). Itens pendentes P0/P1: playback contínuo, reprodução de narração real, drag test manual, shape/gráfico/3D, licença final.
