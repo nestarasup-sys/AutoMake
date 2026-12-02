@@ -37,6 +37,7 @@ signals:
     void stateChanged();
     void renderCompleted(const QString &outputPath);
     void renderFailed(const QString &message);
+    void renderCancelled();
 
 private:
     void failure(const QString &message);

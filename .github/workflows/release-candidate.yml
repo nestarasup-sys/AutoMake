@@ -153,7 +153,7 @@ jobs:
           python tools/run_gui_program.py --timeout 30 $exe --smoke-test
           if ($LASTEXITCODE -ne 0) { throw "Executável empacotado não iniciou" }
           $dest = Join-Path $env:RUNNER_TEMP "automake-portable-project"
-          python tools/run_gui_program.py --timeout 30 $exe --import-smoke "$dist/demo/automake-script.json" "$dist/demo/media" $dest
+          python tools/run_gui_program.py --timeout 30 $exe --demo-smoke $dest
           if ($LASTEXITCODE -ne 0) { throw "Importação pela prévia empacotada falhou" }
           $project = Get-Content -Raw -LiteralPath "$dest/project.automake.json" | ConvertFrom-Json
           if ($project.clips.Count -ne 13 -or $project.warnings.Count -ne 0) { throw "Demonstração incompleta" }

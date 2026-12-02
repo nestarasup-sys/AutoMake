@@ -42,6 +42,7 @@ VideoEngineAdapter::VideoEngineAdapter(QObject *parent)
             m_error.clear();
             m_status = "Exportação cancelada. Nenhum MP4 incompleto foi publicado.";
             emit stateChanged();
+            emit renderCancelled();
             return;
         }
         const bool produced = QFileInfo(m_stagedOutput).isFile()

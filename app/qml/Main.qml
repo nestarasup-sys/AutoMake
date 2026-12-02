@@ -46,12 +46,12 @@ ApplicationWindow {
 
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: window.showingEditor && projectController.canUndo
+        enabled: window.showingEditor && projectController.canUndo && !titleEditor.visible && !missingExport.visible && !warningDetails.visible && !motorSetup.visible && !errorPopup.visible
         onActivated: window.tryEdit(projectController.undoEdit())
     }
     Shortcut {
         sequences: [StandardKey.Redo]
-        enabled: window.showingEditor && projectController.canRedo
+        enabled: window.showingEditor && projectController.canRedo && !titleEditor.visible && !missingExport.visible && !warningDetails.visible && !motorSetup.visible && !errorPopup.visible
         onActivated: window.tryEdit(projectController.redoEdit())
     }
     FolderDialog {
@@ -68,8 +68,10 @@ ApplicationWindow {
         modal: true
         width: Math.min(window.width - 40, 480)
         anchors.centerIn: parent
-        standardButtons: Dialog.Yes | Dialog.No
-        onAccepted: saveVideoFile.open()
+        footer: DialogButtonBox {
+            Button { text: "Voltar"; onClicked: missingExport.close() }
+            Button { text: "Exportar mesmo assim"; onClicked: { missingExport.close(); saveVideoFile.open() } }
+        }
         contentItem: Label {
             text: projectController.missingCount + " clipe(s) ainda sem mídia. A exportação preserva o tempo, mas essas partes não terão a mídia original. Reconecte os arquivos ou confirme a exportação."
             wrapMode: Text.WordWrap; color: foreground

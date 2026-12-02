@@ -48,6 +48,11 @@ PreviewProxyService::PreviewProxyService(QObject *parent) : QObject(parent) {
         if (!m_abort.isEmpty()) { finishAbort(); return; }
         fail("Falha ao renderizar a prévia: " + reason);
     });
+    connect(&m_renderer, &VideoEngineAdapter::renderCancelled, this, [this]() {
+        if (!m_busy) return;
+        if (!m_abort.isEmpty()) finishAbort();
+        else fail("Prévia cancelada.");
+    });
     m_watchdog.setInterval(1000);
     connect(&m_watchdog, &QTimer::timeout, this, [this]() {
         if (!m_busy || !m_abort.isEmpty()) return;
