@@ -58,7 +58,9 @@
           "id": "mouse_edit_confirmed",
           "title": "Arrasto, seleção, corte pela borda e troca de faixa validados manualmente",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46861623260",
+          "remaining": "Gestos reais Qt Quick automatizados offscreen aprovados; validação manual Windows físico e ergonomia/DPI pendentes"
         },
         {
           "id": "long_preview",
@@ -83,7 +85,9 @@
           "id": "relink_gui",
           "title": "Reconexão manual de mídia ausente na interface sem mudar clipes",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46860682435",
+          "remaining": "Reconexão integral de 7 mídias, undo/redo, reabertura e export aprovados; diálogo Qt, cancelamento e aceitação manual pendentes"
         },
         {
           "id": "1080p_2460",
