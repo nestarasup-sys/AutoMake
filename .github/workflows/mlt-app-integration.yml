@@ -85,6 +85,32 @@ jobs:
           $saved = Get-Content -LiteralPath $project -Raw | ConvertFrom-Json
           $clip = $saved.clips | Where-Object { $_.id -eq "overlay" } | Select-Object -First 1
           if ($clip.timelineStartFrame -ne 25) { throw "Edição não persistiu o quadro 25" }
+      - name: Testar preview real com seek em dois quadros
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
+          $first = Join-Path $env:GITHUB_WORKSPACE "out/preview-frame-0.png"
+          $second = Join-Path $env:GITHUB_WORKSPACE "out/preview-frame-45.png"
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $project $first 0 $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview do quadro zero falhou: $LASTEXITCODE" }
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $project $second 45 $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview do quadro 45 falhou: $LASTEXITCODE" }
+          if (-not (Test-Path $first) -or -not (Test-Path $second)) { throw "PNG de preview ausente" }
+          if ((Get-Item $first).Length -lt 500 -or (Get-Item $second).Length -lt 500) { throw "PNG inválido" }
+          $hashA = (Get-FileHash -LiteralPath $first -Algorithm SHA256).Hash
+          $hashB = (Get-FileHash -LiteralPath $second -Algorithm SHA256).Hash
+          if ($hashA -eq $hashB) { throw "Seek não mudou o quadro renderizado" }
+          $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
+          $image = (& $probe -v error -show_entries "stream=codec_name,width,height" -of json $second) | Out-String | ConvertFrom-Json
+          if ($image.streams[0].codec_name -ne "png" -or $image.streams[0].width -ne 640 -or $image.streams[0].height -ne 360) {
+            throw "Formato/escala do PNG de preview inválido"
+          }
+          Write-Host "Preview real validado: frames 0 e 45 geraram PNGs distintos com 640x360"
       - name: Executar exportação pelo próprio AutoMake C++/Qt
         shell: pwsh
         env:
@@ -119,5 +145,7 @@ jobs:
           path: |
             out/automake-export.mp4
             out/project.automake.json
+            out/preview-frame-0.png
+            out/preview-frame-45.png
           retention-days: 7
           if-no-files-found: error
