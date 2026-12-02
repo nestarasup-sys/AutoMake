@@ -6,6 +6,7 @@ on:
     paths:
       - 'app/**'
       - 'tools/create_mlt_integration_project.py'
+      - 'tools/run_gui_program.py'
       - '.github/workflows/mlt-app-integration.yml'
   workflow_dispatch:
 
@@ -77,7 +78,7 @@ jobs:
           $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
           $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
           $output = Join-Path $env:GITHUB_WORKSPACE "out/automake-export.mp4"
-          & $exe --render-project $project $output $melt
+          python tools/run_gui_program.py --timeout 300 $exe --render-project $project $output $melt
           if ($LASTEXITCODE -ne 0) { throw "AutoMake render falhou: $LASTEXITCODE" }
           if (-not (Test-Path $output)) { throw "MP4 não foi criado" }
           if ((Get-Item $output).Length -lt 1000) { throw "MP4 vazio ou incompleto" }
