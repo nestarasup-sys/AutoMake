@@ -31,7 +31,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Instalar Qt 6
         uses: jurplel/install-qt-action@v4
         with:
@@ -39,7 +39,7 @@ jobs:
           arch: win64_msvc2022_64
           modules: 'qtmultimedia'
           cache: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Compilar aplicativo nativo
@@ -386,7 +386,7 @@ jobs:
           Write-Host "Proteção confirmada: destinos recusados, hashes intactos, staging limpo."
           exit 0
       - name: Publicar MP4 exportado pelo AutoMake
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AutoMake-Qt-MLT-export-MP4
           path: |
