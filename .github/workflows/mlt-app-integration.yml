@@ -49,6 +49,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build --config Release --parallel
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Recusar caminhos inválidos do motor MLT sem executar fixtures
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          python tools/run_gui_program.py --timeout 30 "$env:GITHUB_WORKSPACE/build/Release/AutoMake.exe" --runtime-path-smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Importar roteiro com narração no C++ e conferir placeholders
         shell: pwsh
         env:

@@ -1,4 +1,5 @@
 #include "PreviewProxyService.h"
+#include "MltRuntimePath.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -104,8 +105,9 @@ void PreviewProxyService::invalidate() {
 bool PreviewProxyService::prepare(const QString &projectFile, const QString &meltExe) {
     if (m_busy || m_renderer.busy()) return false;
     invalidate();
-    const QFileInfo melt(localPath(meltExe));
-    if (!melt.isFile()) { fail("Configure um melt.exe confiável."); return false; }
+    const auto validMelt = validatedMltRuntimePath(meltExe);
+    const QFileInfo melt(validMelt);
+    if (validMelt.isEmpty()) { fail("Configure um melt.exe local e confiável."); return false; }
     QFile file(localPath(projectFile));
     if (!file.open(QIODevice::ReadOnly) || file.size() > 8*1024*1024) {
         fail("Projeto inacessível."); return false;
@@ -141,7 +143,7 @@ bool PreviewProxyService::prepare(const QString &projectFile, const QString &mel
     // Use exactly the proven composition/export implementation. The first
     // stable preview uses project resolution; reduced resolution is deferred.
     m_abort.clear();
-    m_renderer.setMeltPath(melt.absoluteFilePath());
+    if (!m_renderer.setMeltPath(melt.absoluteFilePath())) { fail(m_renderer.error()); return false; }
     m_busy = true;
     m_status = "Preparando prévia da montagem completa...";
     m_renderElapsed.start();

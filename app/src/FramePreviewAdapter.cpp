@@ -1,5 +1,6 @@
 #include "FramePreviewAdapter.h"
 #include "MltProjectWriter.h"
+#include "MltRuntimePath.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -69,9 +70,9 @@ bool FramePreviewAdapter::requestFrame(const QString &projectInput,
     m_error.clear();
     emit changed();
     const QString projectFile = fromUrl(projectInput);
-    const QString meltExe = fromUrl(meltInput);
+    const QString meltExe = validatedMltRuntimePath(meltInput);
     const QFileInfo melt(meltExe);
-    if (!melt.isFile()) {
+    if (meltExe.isEmpty()) {
         fail("Selecione melt.exe de uma instalação confiável.");
         return false;
     }

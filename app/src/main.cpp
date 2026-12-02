@@ -10,6 +10,9 @@
 #include "FramePreviewAdapter.h"
 #include "PreviewProxyService.h"
 #include "PlaybackSmoke.h"
+#include "MltRuntimePath.h"
+#include <QFile>
+#include <QTemporaryDir>
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -29,6 +32,24 @@ int main(int argc, char **argv) {
             std::fputc('\n', stderr);
             std::fflush(stderr);
         });
+    }
+    if (args.contains("--runtime-path-smoke")) {
+        QTemporaryDir folder;
+        if (!folder.isValid()) return 131;
+        const QString valid = folder.filePath("melt.exe");
+        const QString wrong = folder.filePath("other.exe");
+        for (const auto &path : {valid, wrong}) {
+            QFile file(path);
+            if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly) || file.write("fixture", 7) != 7) return 132;
+        }
+        if (validatedMltRuntimePath(valid).isEmpty()
+            || validatedMltRuntimePath(QUrl::fromLocalFile(valid).toString()) != validatedMltRuntimePath(valid)
+            || !validatedMltRuntimePath(wrong).isEmpty()
+            || !validatedMltRuntimePath(folder.filePath("absent/melt.exe")).isEmpty()
+            || !validatedMltRuntimePath("melt.exe").isEmpty()
+            || !validatedMltRuntimePath("https://example.invalid/melt.exe").isEmpty()) return 133;
+        qInfo() << "Validação local de caminho MLT aprovada (fixtures nunca executadas).";
+        return 0;
     }
     const int longPlaybackCli = args.indexOf("--playback-long");
     if (longPlaybackCli != -1) {
@@ -277,7 +298,7 @@ int main(int argc, char **argv) {
             qCritical() << "Uso: AutoMake --render-project <project.automake.json> <out.mp4> <melt.exe>";
             return 2;
         }
-        videoEngine.setMeltPath(args.at(cli + 3));
+        if (!videoEngine.setMeltPath(args.at(cli + 3))) { qCritical() << videoEngine.error(); return 3; }
         QObject::connect(&videoEngine, &VideoEngineAdapter::renderCompleted,
                          &app, [&app](const QString &path) {
             qInfo() << "Render concluído:" << path;

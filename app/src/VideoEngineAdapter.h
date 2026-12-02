@@ -27,7 +27,7 @@ public:
     QString lastOutput() const { return m_lastOutput; }
     QString meltPath() const { return m_meltPath; }
 
-    Q_INVOKABLE void setMeltPath(const QString &path);
+    Q_INVOKABLE bool setMeltPath(const QString &path);
     Q_INVOKABLE bool renderProject(const QString &projectFile, const QString &outputFile);
     Q_INVOKABLE void cancelRender();
 
