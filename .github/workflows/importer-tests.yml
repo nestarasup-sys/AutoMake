@@ -2,7 +2,20 @@ name: Validação do importador JSON
 on:
   push:
     branches: [main]
+    paths:
+      - 'tools/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'schemas/**'
+      - '.github/workflows/importer-tests.yml'
   pull_request:
+    paths:
+      - 'tools/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'schemas/**'
+      - '.github/workflows/importer-tests.yml'
+  workflow_dispatch:
 
 jobs:
   python-importer:
