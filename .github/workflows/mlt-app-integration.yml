@@ -40,6 +40,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build --config Release --parallel
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Importar roteiro com narração no C++ e conferir placeholders
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $script = Join-Path $env:GITHUB_WORKSPACE "examples/peixes-desaparecidos.json"
+          $media = Join-Path $env:GITHUB_WORKSPACE "examples"
+          $dest = Join-Path $env:GITHUB_WORKSPACE "out/documentario"
+          python tools/run_gui_program.py --timeout 30 $exe --import-smoke $script $media $dest
+          if ($LASTEXITCODE -ne 0) { throw "Importação C++ falhou: $LASTEXITCODE" }
+          $project = Get-Content -LiteralPath "$dest/project.automake.json" -Raw | ConvertFrom-Json
+          $voices = @($project.clips | Where-Object { $_.id -eq "__narration__" -and $_.type -eq "audio" })
+          if ($voices.Count -ne 1) { throw "Narração ausente ou duplicada" }
+          if ($voices[0].durationFrames -ne 180 -or $voices[0].status -ne "missing") {
+            throw "A narração não preservou o placeholder e 180 quadros"
+          }
+          if ($project.clips.Count -ne 4 -or $project.warnings.Count -ne 3) {
+            throw "Quantidade de clipes/avisos incorreta"
+          }
       - name: Baixar e verificar runtime MLT/Shotcut oficial
         shell: pwsh
         run: |
@@ -130,6 +151,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "AutoMake render falhou: $LASTEXITCODE" }
           if (-not (Test-Path $output)) { throw "MP4 não foi criado" }
           if ((Get-Item $output).Length -lt 1000) { throw "MP4 vazio ou incompleto" }
+      - name: Testar roteiro de documentário importado com título e lacunas
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/documentario/project.automake.json"
+          $output = Join-Path $env:GITHUB_WORKSPACE "out/automake-documentario.mp4"
+          python tools/run_gui_program.py --timeout 180 $exe --render-project $project $output $melt
+          if ($LASTEXITCODE -ne 0) { throw "Roteiro importado não exportou: $LASTEXITCODE" }
+          if (-not (Test-Path $output)) { throw "MP4 do documentário não existe" }
       - name: Validar trilhas e duração com FFprobe
         shell: pwsh
         run: |
@@ -149,6 +183,8 @@ jobs:
           name: AutoMake-Qt-MLT-export-MP4
           path: |
             out/automake-export.mp4
+            out/automake-documentario.mp4
+            out/documentario/project.automake.json
             out/project.automake.json
             out/preview-frame-0.png
             out/preview-frame-20.png
