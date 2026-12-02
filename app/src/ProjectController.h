@@ -38,6 +38,7 @@ public:
     Q_INVOKABLE bool relinkClip(const QString &id, const QString &filePath);
     Q_INVOKABLE bool moveClip(const QString &id, int startFrame, int track);
     Q_INVOKABLE bool shiftClip(const QString &id, int deltaFrames);
+    Q_INVOKABLE bool splitClip(const QString &id, int absoluteFrame);
     Q_INVOKABLE bool trimClip(const QString &id, int deltaFrames);
     Q_INVOKABLE bool deleteClip(const QString &id);
     Q_INVOKABLE bool undoEdit();

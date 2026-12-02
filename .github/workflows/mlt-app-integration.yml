@@ -122,6 +122,46 @@ jobs:
           Copy-Item out/project.automake.json out/move-trim-test.json
           python tools/run_gui_program.py --timeout 30 $exe --move-trim-smoke "$env:GITHUB_WORKSPACE/out/move-trim-test.json" overlay
           if ($LASTEXITCODE -ne 0) { throw "Edição multifaixa falhou: $LASTEXITCODE" }
+      - name: Dividir clipe e exportar a composição dividida
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $copy = Join-Path $env:GITHUB_WORKSPACE "out/split-test.json"
+          Copy-Item out/project.automake.json $copy
+          # Fonte temporalmente distinta: detecta reset indevido do sourceIn.
+          $dynamic = Join-Path $env:GITHUB_WORKSPACE "out/dynamic-overlay.mp4"
+          $dynamicMlt = $dynamic.Replace("\", "/")
+          Push-Location (Split-Path -Parent $melt)
+          try {
+            & $melt -profile atsc_720p_30 color:red out=29 color:blue out=29 -consumer "avformat:$dynamicMlt" vcodec=libx264 an=1 real_time=-1
+            if ($LASTEXITCODE -ne 0) { throw "Falha na mídia dinâmica de corte" }
+          } finally { Pop-Location }
+          $fixture = Get-Content -Raw $copy | ConvertFrom-Json
+          ($fixture.clips | Where-Object { $_.id -eq "overlay" }).resolvedPath = $dynamic
+          $fixture | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $copy -Encoding utf8
+          $beforeA = Join-Path $env:GITHUB_WORKSPACE "out/split-before-51.png"
+          $beforeB = Join-Path $env:GITHUB_WORKSPACE "out/split-before-75.png"
+          $afterB = Join-Path $env:GITHUB_WORKSPACE "out/split-after-75.png"
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $beforeA 51 $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview pré-corte 51 falhou" }
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $beforeB 75 $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview pré-corte 75 falhou" }
+          if ((Get-FileHash $beforeA).Hash -eq (Get-FileHash $beforeB).Hash) { throw "Fixture não mudou de cor" }
+          python tools/run_gui_program.py --timeout 30 $exe --split-smoke $copy overlay
+          if ($LASTEXITCODE -ne 0) { throw "Divisão falhou: $LASTEXITCODE" }
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $afterB 75 $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview pós-corte falhou" }
+          if ((Get-FileHash $beforeB).Hash -ne (Get-FileHash $afterB).Hash) { throw "Divisão não preservou o conteúdo do quadro 75" }
+          python tools/run_gui_program.py --timeout 120 $exe --render-project $copy "$env:GITHUB_WORKSPACE/out/split-test.mp4" $melt
+          if ($LASTEXITCODE -ne 0) { throw "Exportação após divisão falhou" }
+          $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
+          $details = (& $probe -v error -count_frames -show_entries "stream=codec_type,nb_read_frames" -of json "$env:GITHUB_WORKSPACE/out/split-test.mp4") | Out-String | ConvertFrom-Json
+          $v = $details.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
+          if ([int]$v.nb_read_frames -ne 90) { throw "Divisão alterou a duração total" }
       - name: Testar edição com undo/redo e persistência do JSON no executável C++
         shell: pwsh
         env:
