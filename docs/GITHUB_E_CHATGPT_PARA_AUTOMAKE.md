@@ -49,3 +49,7 @@
 - [Github issues forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)
 - [ChatGPT e GitHub](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
 - [Notas ChatGPT e Codex](https://help.openai.com/en/articles/6825453-chatgpt-release-notes)
+
+## Evidência de segurança nesta rodada
+
+O workflow [CodeQL Python 46842917119](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842917119) concluiu com sucesso. Código C++ ainda demanda configuração/análise CodeQL específica. O projeto tem licença MIT reconhecida pela API GitHub e um pipeline Windows de prévia aprovado em [46842605620](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842605620).
