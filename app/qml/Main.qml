@@ -159,15 +159,34 @@ ApplicationWindow {
                 spacing: 10
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 220
+                    Layout.preferredHeight: 180
                     radius: 8
                     color: "#090a0e"
                     border.color: "#454a55"
+                    Image {
+                        id: previewImage
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        source: framePreview.frameUrl
+                        asynchronous: true
+                        cache: false
+                        fillMode: Image.PreserveAspectFit
+                        visible: framePreview.frameUrl.length > 0
+                    }
                     Column {
+                        visible: !previewImage.visible
                         anchors.centerIn: parent
-                        spacing: 8
-                        Text { text: "Pré-visualização pendente"; color: "#ffffff"; font.pixelSize: 20 }
-                        Text { text: "Exportação MP4 experimental via melt.exe já disponível"; color: "#bbc3d0" }
+                        spacing: 6
+                        Text { text: "Pré-visualização por quadro (MLT)"; color: "#ffffff"; font.pixelSize: 18 }
+                        Text { text: "Escolha melt.exe e use o controle de quadros abaixo."; color: "#bbc3d0" }
+                    }
+                    Text {
+                        visible: framePreview.busy
+                        text: "Preparando quadro..."
+                        color: "#f7bf4e"
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 10
                     }
                 }
                 RowLayout {
@@ -210,8 +229,27 @@ ApplicationWindow {
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
-                               ListView {
+                TimelinePanel {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 225
+                    controller: projectController
+                    preview: framePreview
+                    meltExe: videoEngine.meltPath
+                    projectFile: projectController.projectPath
+                    textColor: window.foreground
+                    onEditFailed: function(message) {
+                        window.errorPopupMessage = message
+                        errorPopup.open()
+                    }
+                }
+                Label {
+                    text: "Edição detalhada de clipes"
+                    color: foreground
+                    font.bold: true
+                }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 125
                     Layout.fillHeight: true
                     clip: true
                     spacing: 5
