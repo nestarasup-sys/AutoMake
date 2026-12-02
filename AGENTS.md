@@ -2,6 +2,12 @@
 
 **Aplicação:** todo o repositório `nestarasup-sys/AutoMake`. Idioma padrão do projeto: português brasileiro.
 
+## Estado verificado mais recente
+
+- **21 fontes verificadas por SHA e empacotadas em 4 grupos** no [CI 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139); Blender é apenas ferramenta externa, não download automático.
+- **Render externo MLT com duas faixas de vídeo + áudio WAV** aprovado no [CI 46834728409](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409). **Não** confundir com export/preview implementado no AutoMake.
+- **30 testes Python aprovados**, smoke Qt Windows aprovado. **Próxima ação:** integração `VideoEngineAdapter` com MLT. Veja issues [#2](https://github.com/nestarasup-sys/AutoMake/issues/2) e [#4](https://github.com/nestarasup-sys/AutoMake/issues/4).
+
 ## Primeiro passo obrigatório
 1. Leia [handoff/CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md) **inteiro** antes de alterar código, fluxo CI ou arquitetura.
 2. Consulte [docs/STATUS.md](docs/STATUS.md), [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [deps/dependencies.lock.json](deps/dependencies.lock.json).
