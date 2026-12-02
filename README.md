@@ -62,4 +62,8 @@ O relink atual é uma ferramenta Python, não uma opção integrada à interface
 - [Compilar e testar no Windows 11](docs/BUILD_WINDOWS.md)
 - [GitHub Actions](https://github.com/nestarasup-sys/AutoMake/actions)
 
-O primeiro build do Qt no Windows 2022 concluiu com sucesso; inicialização QML e empacotamento portátil possuem workflow próprio e precisam de validação antes de distribuir a prévia.
+O primeiro build do Qt no Windows 2022 **e o teste automatizado de inicialização QML passaram**. O workflow também gerou um pacote portátil de **protótipo** para Windows. Não há player nem exportação de vídeo.
+
+### Prévia Windows gerada pelo GitHub Actions
+
+A [execução Qt de 02/12/2026](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) terminou com sucesso e publicou **AutoMake-Windows-prototipo** em *Artifacts*. É um ZIP temporário, com duração de 14 dias (até 16/12/2026). Baixe e extraia a pasta inteira. Ele abre a interface inicial, mas **não edita/renderiza vídeos**.
