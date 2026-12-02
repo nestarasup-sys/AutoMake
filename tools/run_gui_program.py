@@ -22,6 +22,12 @@ def run(executable, args, timeout=300):
         )
     except subprocess.TimeoutExpired as exc:
         print(f"Tempo máximo excedido ({timeout}s): {exc}", file=sys.stderr)
+        # TimeoutExpired may expose bytes even with text encoding configured.
+        for label, payload in (("STDOUT", exc.stdout), ("STDERR", exc.stderr)):
+            if payload:
+                if isinstance(payload, bytes):
+                    payload = payload.decode("utf-8", errors="replace")
+                print(f"{label} (final antes do timeout):", payload[-12000:], file=sys.stderr, flush=True)
         return 124
     except OSError as exc:
         print(f"Falha ao iniciar processo: {exc}", file=sys.stderr)

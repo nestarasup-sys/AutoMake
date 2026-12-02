@@ -2,6 +2,10 @@ name: Preparar prévia Windows (manual)
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release-candidate.yml'
+      - 'docs/TESTAR-PREVIA-WINDOWS.md'
   push:
     branches: [main]
     paths:
@@ -61,16 +65,86 @@ jobs:
           Copy-Item "$env:GITHUB_WORKSPACE/build/Release/AutoMake.exe" "$dist/AutoMake.exe"
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --qmldir "$env:GITHUB_WORKSPACE/app/qml" --dir $dist "$dist/AutoMake.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # windeployqt normally deploys qwindows. Headless CI explicitly needs qoffscreen.
+          $offscreen = Join-Path $env:QT_ROOT_DIR "plugins/platforms/qoffscreen.dll"
+          if (-not (Test-Path -LiteralPath $offscreen)) { throw "Plugin offscreen ausente no Qt" }
+          Copy-Item -LiteralPath $offscreen -Destination "$dist/platforms/qoffscreen.dll"
+          @"
+          [Paths]
+          Prefix=.
+          Plugins=.
+          QmlImports=qml
+          Binaries=.
+          Libraries=.
+          "@ | Set-Content -LiteralPath "$dist/qt.conf" -Encoding ascii
           Copy-Item LICENSE "$dist/LICENSE-AUTOMAKE.txt"
           Copy-Item README.md "$dist/README.md"
           Copy-Item product-health.json "$dist/product-health.json"
           @"
           VERSÃO DE PRÉVIA — NÃO É APLICATIVO FINAL
           Requer melt.exe MLT/Shotcut externo e sua licença.
-          Não contém runtime MLT/FFmpeg embutido.
-          Preview contínuo com áudio e demais gates ainda podem estar incompletos.
+          Não inclui o executável melt.exe nem o runtime MLT.
+          Qt Multimedia pode incluir suas próprias bibliotecas FFmpeg.
+          O teste automatizado de playback curto foi aprovado; som audível,
+          sincronismo prolongado e teste manual continuam em validação.
+          Abra TESTAR-PREVIA-WINDOWS.md para testar a montagem incluída.
+          Inventário SHA-256 em BINARY-INVENTORY.json; não é auditoria de licenças.
           Consulte docs/PLANO_ENTREGA_AUTOMAKE.md no GitHub.
           "@ | Set-Content -LiteralPath "$dist/LEIA-PRIMEIRO.txt" -Encoding utf8
+      - name: Incluir demonstração original e inventariar binários
+        shell: pwsh
+        run: |
+          $dist = Join-Path $env:GITHUB_WORKSPACE "dist/AutoMake-preview-Windows"
+          python tools/generate_documentary_demo.py --output "$dist/demo" --fps 30 --seconds 6
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item docs/TESTAR-PREVIA-WINDOWS.md "$dist/TESTAR-PREVIA-WINDOWS.md"
+          $root = (Resolve-Path -LiteralPath $dist).Path
+          $items = @(Get-ChildItem -LiteralPath $dist -Recurse -File |
+            Where-Object { $_.Extension -in @(".dll", ".exe") } |
+            Sort-Object FullName |
+            ForEach-Object {
+              [ordered]@{
+                path = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
+                bytes = $_.Length
+                sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                productVersion = $_.VersionInfo.ProductVersion
+                company = $_.VersionInfo.CompanyName
+              }
+            })
+          [ordered]@{ schemaVersion=1; sourceCommit=$env:GITHUB_SHA; qtVersion="6.8.3"; binaries=$items } |
+            ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$dist/BINARY-INVENTORY.json" -Encoding utf8
+          if ($items.Count -lt 2) { throw "Inventário binário incompleto" }
+          $licenseDir = Join-Path $dist "qt-license-material"
+          New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+          $qtRoot = (Resolve-Path -LiteralPath $env:QT_ROOT_DIR).Path
+          foreach ($name in @("LICENSES","LICENSE","LICENSE.LGPL3","LICENSE.GPL3","LICENSE.GPL2","LICENSE.FDL")) {
+            $candidate = Join-Path $qtRoot $name
+            if (Test-Path -LiteralPath $candidate) { Copy-Item -LiteralPath $candidate -Destination $licenseDir -Recurse }
+          }
+          "Materiais encontrados na instalação Qt; podem estar incompletos. Não redistribuir como release final sem auditoria." |
+            Set-Content -LiteralPath "$licenseDir/LEIA-ME.txt" -Encoding utf8
+      - name: Testar o executável portátil sem PATH do Qt de desenvolvimento
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+          QT_QUICK_CONTROLS_STYLE: Basic
+          QT_DEBUG_PLUGINS: '1'
+          QML_IMPORT_TRACE: '1'
+        run: |
+          $dist = Join-Path $env:GITHUB_WORKSPACE "dist/AutoMake-preview-Windows"
+          $qtRoot = (Resolve-Path -LiteralPath $env:QT_ROOT_DIR).Path
+          $env:Path = (($env:Path -split ";" | Where-Object { $_ -and -not $_.StartsWith($qtRoot,[StringComparison]::OrdinalIgnoreCase) }) -join ";")
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QML_IMPORT_PATH, Env:QML2_IMPORT_PATH -ErrorAction SilentlyContinue
+          $exe = Join-Path $dist "AutoMake.exe"
+          python tools/run_gui_program.py --timeout 30 $exe --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "Executável empacotado não iniciou" }
+          $dest = Join-Path $env:RUNNER_TEMP "automake-portable-project"
+          python tools/run_gui_program.py --timeout 30 $exe --import-smoke "$dist/demo/automake-script.json" "$dist/demo/media" $dest
+          if ($LASTEXITCODE -ne 0) { throw "Importação pela prévia empacotada falhou" }
+          $project = Get-Content -Raw -LiteralPath "$dest/project.automake.json" | ConvertFrom-Json
+          if ($project.clips.Count -ne 13 -or $project.warnings.Count -ne 0) { throw "Demonstração incompleta" }
+          Write-Host "Prévia portátil: inicialização e importação de 13 clipes sem Qt de desenvolvimento."
       - name: Compactar e gerar checksum
         shell: pwsh
         run: |
