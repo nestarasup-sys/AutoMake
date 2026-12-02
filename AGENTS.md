@@ -5,14 +5,14 @@
 ## Marco de integração do motor (02/12/2026)
 
 - **Exportação real pelo próprio AutoMake.exe C++/Qt validada** no [CI 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) com 90 quadros, MP4 e áudio. Backend atual lança melt.exe externo, não o embute/linka.
-- Editor QML possui botão experimental de exportação MP4. `ProjectController` recebeu movimentação, trim, exclusão e undo/redo com salvamento. **A última alteração de edição ainda precisa da confirmação do CI mais recente.**
-- Próximo: corrigir/verificar os testes de edição, depois player/seek e timeline arrastável. Guia: [EXPORTACAO-MLT-APP.md](docs/EXPORTACAO-MLT-APP.md).
+- Editor QML possui botão experimental de exportação MP4. `ProjectController` recebeu movimentação, trim, exclusão e undo/redo com salvamento. **Edição, undo/redo e reabertura foram aprovadas no CI Windows 46837310603.**
+- Próximo: construir player/seek e timeline arrastável, mantendo undo/redo já testado. Guia: [EXPORTACAO-MLT-APP.md](docs/EXPORTACAO-MLT-APP.md).
 
 ## Estado verificado mais recente
 
 - **21 fontes verificadas por SHA e empacotadas em 4 grupos** no [CI 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139); Blender é apenas ferramenta externa, não download automático.
 - **Render externo MLT com duas faixas de vídeo + áudio WAV** aprovado no [CI 46834728409](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409). **Não** confundir com export/preview implementado no AutoMake.
-- **30 testes Python aprovados**, smoke Qt Windows aprovado. **Próxima ação:** integração `VideoEngineAdapter` com MLT. Veja issues [#2](https://github.com/nestarasup-sys/AutoMake/issues/2) e [#4](https://github.com/nestarasup-sys/AutoMake/issues/4).
+- **36 testes Python aprovados**, smoke Qt Windows aprovado. **Próxima ação:** integração `VideoEngineAdapter` com MLT. Veja issues [#2](https://github.com/nestarasup-sys/AutoMake/issues/2) e [#4](https://github.com/nestarasup-sys/AutoMake/issues/4).
 
 ## Primeiro passo obrigatório
 1. Leia [handoff/CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md) **inteiro** antes de alterar código, fluxo CI ou arquitetura.
