@@ -4,7 +4,12 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Quick QuickControls2 Qml)
 qt_standard_project_setup(REQUIRES 6.5)
-qt_add_executable(AutoMake src/main.cpp src/ProjectController.cpp src/ProjectController.h)
+qt_add_executable(AutoMake
+    src/main.cpp
+    src/ProjectController.cpp src/ProjectController.h
+    src/VideoEngineAdapter.cpp src/VideoEngineAdapter.h
+    src/MltProjectWriter.cpp src/MltProjectWriter.h
+)
 qt_add_qml_module(AutoMake URI AutoMake VERSION 1.0 QML_FILES qml/Main.qml)
 target_link_libraries(AutoMake PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
 set_target_properties(AutoMake PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE FALSE)
