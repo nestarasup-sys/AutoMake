@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-02",
+  "policy": "Código de terceiros baixado em external/, sem incorporação ao aplicativo ou redistribuição automática. Licenças reportadas pela API GitHub não substituem auditoria manual. Branches sem release usam SHA imutável; revisar atualizações conscientemente.",
+  "groups": {
+    "core": "Motor de vídeo, codecs, legendas e intercâmbio",
+    "media": "Processamento e estabilidade de áudio/vídeo",
+    "graphics": "Cores, imagens HDR, modelos 3D e texturas",
+    "ai": "Animação, transcrição, IA local e fala",
+    "heavy": "Ferramentas de fonte gigante que não devem ser clonadas automaticamente"
+  },
+  "dependencies": [
+    {
+      "id": "mlt",
+      "repository": "mltframework/mlt",
+      "ref": "v7.42.0",
+      "sha": "11e84ecf42e1a7bc885953afa58ba35d228a76ad",
+      "group": "core",
+      "license": "LGPL-2.1",
+      "role": "Motor de vídeo principal em avaliação",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "libopenshot",
+      "repository": "OpenShot/libopenshot",
+      "ref": "v1.1.1",
+      "sha": "cf0b398c7ff94e61da595e27aa83d0826e7aaeb8",
+      "group": "core",
+      "license": "LGPL-3.0",
+      "role": "Motor de vídeo alternativo",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "ffmpeg",
+      "repository": "FFmpeg/FFmpeg",
+      "ref": "master",
+      "sha": "34ea6f715f243890d77e44dbd8f3e8d8887d4fb1",
+      "group": "core",
+      "license": "NOASSERTION",
+      "role": "Demux, codecs, proxies e exportação",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "opentimelineio",
+      "repository": "AcademySoftwareFoundation/OpenTimelineIO",
+      "ref": "main",
+      "sha": "363d71e8a98626df89dc2762c3768666dc3f7c2f",
+      "group": "core",
+      "license": "Apache-2.0",
+      "role": "Intercâmbio de timeline",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "libass",
+      "repository": "libass/libass",
+      "ref": "0.17.5",
+      "sha": "4a05d8127f525943ebf45fdc6497c9e665947f0d",
+      "group": "core",
+      "license": "ISC",
+      "role": "Renderizador de legendas",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "libsndfile",
+      "repository": "libsndfile/libsndfile",
+      "ref": "1.2.2",
+      "sha": "72f6af15e8f85157bd622ed45b979025828b7001",
+      "group": "media",
+      "license": "LGPL-2.1",
+      "role": "I/O de áudio local",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "opus",
+      "repository": "xiph/opus",
+      "ref": "v1.5.2",
+      "sha": "ddbe48383984d56acd9e1ab6a090c54ca6b735a6",
+      "group": "media",
+      "license": "NOASSERTION",
+      "role": "Codec de áudio Opus",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "vidstab",
+      "repository": "georgmartius/vid.stab",
+      "ref": "v1.1.2",
+      "sha": "92bc0b0f369f2a88aaacf25eac3a10f8415308fc",
+      "group": "media",
+      "license": "NOASSERTION",
+      "role": "Estabilização de vídeo",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "rubberband",
+      "repository": "breakfastquay/rubberband",
+      "ref": "default",
+      "sha": "e4296ac80b1170018a110bc326fd0d45a0eb27d6",
+      "group": "media",
+      "license": "GPL-2.0",
+      "role": "Time-stretch / pitch shifting opcional",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "soxr",
+      "repository": "chirlu/soxr",
+      "ref": "master",
+      "sha": "945b592b70470e29f917f4de89b4281fbbd540c0",
+      "group": "media",
+      "license": "NOASSERTION",
+      "role": "Reamostragem de áudio",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "libplacebo",
+      "repository": "haasn/libplacebo",
+      "ref": "v7.387.0",
+      "sha": "275f7dea27924cdd34ab2e6c20e448b6bc4fab65",
+      "group": "graphics",
+      "license": "LGPL-2.1",
+      "role": "Shader, vídeo HDR e tratamento de cor",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "opencv",
+      "repository": "opencv/opencv",
+      "ref": "5.1.0",
+      "sha": "e4f78fbcf1a773fbed69e14500e8b734963eb585",
+      "group": "graphics",
+      "license": "Apache-2.0",
+      "role": "Visão computacional e análise de cenas",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "opencolorio",
+      "repository": "AcademySoftwareFoundation/OpenColorIO",
+      "ref": "v2.6.0",
+      "sha": "10a43ec1df03d072ca9a9e2fb3f26e454b0900d8",
+      "group": "graphics",
+      "license": "BSD-3-Clause",
+      "role": "Gerenciamento de cor",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "openimageio",
+      "repository": "AcademySoftwareFoundation/OpenImageIO",
+      "ref": "v3.2.3.0",
+      "sha": "3b65ccf4fcc1290e0c7d4088a1999491f2408fa5",
+      "group": "graphics",
+      "license": "Apache-2.0",
+      "role": "Imagem, HDR e metadados",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "openexr",
+      "repository": "AcademySoftwareFoundation/openexr",
+      "ref": "v3.5.5",
+      "sha": "486e238dd28ba6fed22528005b05f9f15bef0cc0",
+      "group": "graphics",
+      "license": "BSD-3-Clause",
+      "role": "Imagens HDR OpenEXR",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "assimp",
+      "repository": "assimp/assimp",
+      "ref": "v6.0.6",
+      "sha": "a79ff6bbce54d3e01186a918dc6374ed55317426",
+      "group": "graphics",
+      "license": "NOASSERTION",
+      "role": "Importação de modelos 3D",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "directxtex",
+      "repository": "microsoft/DirectXTex",
+      "ref": "may2026",
+      "sha": "4feb3e11a020f35b796fc769a74216a555d4f5ef",
+      "group": "graphics",
+      "license": "MIT",
+      "role": "Texturas para Windows/DirectX",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "manim",
+      "repository": "ManimCommunity/manim",
+      "ref": "v0.22.1",
+      "sha": "16ea443e2a5f1d79db0a721161411ce916d6e733",
+      "group": "ai",
+      "license": "MIT",
+      "role": "Animações de gráficos via render externo",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "whisper",
+      "repository": "ggml-org/whisper.cpp",
+      "ref": "v1.9.6",
+      "sha": "96ec4d9823e9d0211944172da35f9f29134af990",
+      "group": "ai",
+      "license": "MIT",
+      "role": "Transcrição e alinhamento de narração",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "llama",
+      "repository": "ggml-org/llama.cpp",
+      "ref": "v1.1.0",
+      "sha": "171527522610996f5f0acf12334e185156ca8f44",
+      "group": "ai",
+      "license": "MIT",
+      "role": "IA local opcional para organização de conteúdo",
+      "licenseReview": false,
+      "download": true
+    },
+    {
+      "id": "piper",
+      "repository": "OHF-Voice/piper1-gpl",
+      "ref": "v1.8.0",
+      "sha": "639388b6317fc4731e91d53da42aea68fd4166ff",
+      "group": "ai",
+      "license": "GPL-3.0",
+      "role": "TTS neural local opcional",
+      "licenseReview": true,
+      "download": true
+    },
+    {
+      "id": "blender",
+      "repository": "blender/blender",
+      "ref": "main",
+      "sha": "fd38951311646f9ac074b74944955add2767a0a0",
+      "group": "heavy",
+      "license": "NOASSERTION",
+      "role": "Processador externo de animação 3D; instalar binário separadamente",
+      "licenseReview": true,
+      "download": false
+    }
+  ]
+}
