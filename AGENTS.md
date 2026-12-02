@@ -2,6 +2,18 @@
 
 **Aplicação:** todo o repositório `nestarasup-sys/AutoMake`. Idioma padrão do projeto: português brasileiro.
 
+## CONTEXTO ATUAL VALIDADO — 02/12/2026 (ler primeiro)
+
+- **Auditoria de 47 arquivos anteriores** e mapa de riscos em [docs/AUDITORIA-INTEGRAL-2026-12-02.md](docs/AUDITORIA-INTEGRAL-2026-12-02.md).
+- **Quadros de preview gerados pelo próprio AutoMake + MLT** aprovados no [CI 46839275588](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839275588). `FramePreviewAdapter` produz PNG por quadro, `TimelinePanel.qml` exibe faixas, zoom, cursor e arrasto horizontal. **Não é playback contínuo; arrasto não foi validado manualmente.**
+- **QText + título com propriedade fade-in** implementados, renderização de título visível validada no [CI 46839867684](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839867684). Falta verificar a curva de fade com precisão.
+- **Narração automática do JSON** em Python e C++ sem duplicar voz explícita. CI importou `examples/peixes-desaparecidos.json`, conferiu 4 clipes, 3 avisos de mídia ausente e exportou MP4 com título: [CI 46840469465](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465).
+- **47 testes Python aprovados** com `jsonschema==4.26.0` (MIT, somente dev/CI), Linux/Windows e Python 3.11/3.13: [CI 46840707890](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840707890).
+- Código permanece desktop Windows, Qt6/C++20, motor MLT externo sob licença original, offline, com 21 fontes comunitárias verificadas no catálogo anterior.
+- **Próxima ação recomendada:** playback contínuo com áudio e cache de frames; teste manual da timeline arrastável; shapes, gráficos/infográficos 2D, legendas temporizadas e export equivalente; auditoria das licenças de distribuição.
+
+**Trate o restante deste documento como histórico cronológico; o código e o último CI têm prioridade.**
+
 ## Marco de integração do motor (02/12/2026)
 
 - **Exportação real pelo próprio AutoMake.exe C++/Qt validada** no [CI 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) com 90 quadros, MP4 e áudio. Backend atual lança melt.exe externo, não o embute/linka.
@@ -12,7 +24,7 @@
 
 - **21 fontes verificadas por SHA e empacotadas em 4 grupos** no [CI 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139); Blender é apenas ferramenta externa, não download automático.
 - **Render externo MLT com duas faixas de vídeo + áudio WAV** aprovado no [CI 46834728409](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409). **Não** confundir com export/preview implementado no AutoMake.
-- **36 testes Python aprovados**, smoke Qt Windows aprovado. **Próxima ação:** integração `VideoEngineAdapter` com MLT. Veja issues [#2](https://github.com/nestarasup-sys/AutoMake/issues/2) e [#4](https://github.com/nestarasup-sys/AutoMake/issues/4).
+- **47 testes Python aprovados**, smoke Qt Windows aprovado. **Próxima ação:** integração `VideoEngineAdapter` com MLT. Veja issues [#2](https://github.com/nestarasup-sys/AutoMake/issues/2) e [#4](https://github.com/nestarasup-sys/AutoMake/issues/4).
 
 ## Primeiro passo obrigatório
 1. Leia [handoff/CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md) **inteiro** antes de alterar código, fluxo CI ou arquitetura.
