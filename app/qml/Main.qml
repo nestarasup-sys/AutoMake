@@ -1,0 +1,180 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+
+ApplicationWindow {
+    id: window
+    visible: true
+    width: 1150
+    height: 750
+    minimumWidth: 800
+    minimumHeight: 540
+    title: "AutoMake — " + (projectController.title || "Início")
+    color: projectController.darkTheme ? "#15171c" : "#f6f7fa"
+    property color foreground: projectController.darkTheme ? "#f3f4f7" : "#20242b"
+    property color panelColor: projectController.darkTheme ? "#262a34" : "#ffffff"
+    property color accentColor: "#4488ed"
+    property string importPath: ""
+    property bool showingEditor: projectController.title.length > 0
+
+    FileDialog {
+        id: scriptFile
+        title: "Importar instruções JSON"
+        nameFilters: ["Arquivos JSON (*.json)"]
+        onAccepted: {
+            importPath = selectedFile.toString()
+            mediaFolder.open()
+        }
+    }
+    FolderDialog {
+        id: mediaFolder
+        title: "Selecione a pasta de mídias autorizada"
+        onAccepted: outputFolder.open()
+    }
+    FolderDialog {
+        id: outputFolder
+        title: "Selecione uma pasta nova para o projeto"
+        onAccepted: {
+            if (projectController.importScript(importPath, mediaFolder.selectedFolder.toString(), selectedFolder.toString()))
+                window.showingEditor = true
+            else
+                errorPopup.open()
+        }
+    }
+    FileDialog {
+        id: openProjectFile
+        title: "Abrir projeto AutoMake"
+        nameFilters: ["Projeto AutoMake (*.json)"]
+        onAccepted: {
+            if (projectController.openProject(selectedFile.toString()))
+                window.showingEditor = true
+            else
+                errorPopup.open()
+        }
+    }
+    Dialog {
+        id: errorPopup
+        title: "Erro"
+        modal: true
+        standardButtons: Dialog.Ok
+        anchors.centerIn: parent
+        contentItem: Text {
+            color: foreground
+            text: projectController.error
+            wrapMode: Text.WordWrap
+            width: 330
+        }
+    }
+    header: ToolBar {
+        background: Rectangle { color: panelColor }
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 14
+            Button { text: "AutoMake"; onClicked: window.showingEditor = false }
+            Label {
+                text: showingEditor ? projectController.title : "Seus projetos"
+                color: foreground
+                font.bold: true
+                Layout.fillWidth: true
+            }
+            Button { text: "Importar JSON"; onClicked: scriptFile.open() }
+            Button { text: "Abrir projeto"; onClicked: openProjectFile.open() }
+            Switch {
+                checked: projectController.darkTheme
+                text: checked ? "Escuro" : "Claro"
+                onToggled: projectController.darkTheme = checked
+            }
+        }
+    }
+    StackLayout {
+        anchors.fill: parent
+        currentIndex: showingEditor ? 1 : 0
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 18
+                Label { text: "Bem-vindo ao AutoMake"; font.pixelSize: 30; font.bold: true; color: foreground }
+                Label { text: "Editor local orientado por roteiro e JSON — protótipo de interface"; color: foreground }
+                Button { text: "+ Criar projeto pelo JSON"; onClicked: scriptFile.open() }
+                Label { text: "Projetos recentes"; color: foreground; font.bold: true }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: projectController.recentProjects()
+                    delegate: Button {
+                        width: ListView.view.width
+                        text: modelData
+                        onClicked: {
+                            if (projectController.openProject(modelData))
+                                window.showingEditor = true
+                            else
+                                errorPopup.open()
+                        }
+                    }
+                }
+            }
+        }
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 10
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 220
+                    radius: 8
+                    color: "#090a0e"
+                    border.color: "#454a55"
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Text { text: "Pré-visualização pendente"; color: "#ffffff"; font.pixelSize: 20 }
+                        Text { text: "Motor libopenshot / MLT ainda não integrado"; color: "#bbc3d0" }
+                    }
+                }
+                Label {
+                    text: "Timeline — estrutura importada (visualização, ainda não arrastável)"
+                    color: foreground
+                    font.bold: true
+                }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 5
+                    model: projectController.clips
+                    delegate: Rectangle {
+                        width: ListView.view.width
+                        height: 62
+                        radius: 7
+                        color: panelColor
+                        border.color: modelData.status === "missing" ? "#e6a23c" : "#6a7381"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            Text { text: "Faixa " + modelData.track; color: foreground; Layout.preferredWidth: 80 }
+                            Text {
+                                text: modelData.id + " (" + modelData.type + ")"
+                                color: foreground
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "Quadro " + modelData.timelineStartFrame + " · " + modelData.durationFrames + "q"
+                                color: foreground
+                            }
+                            Text {
+                                text: modelData.status === "missing" ? "⚠ MÍDIA AUSENTE" : "OK"
+                                color: modelData.status === "missing" ? "#f3b655" : "#68c5a0"
+                            }
+                        }
+                    }
+                }
+                Label { text: "Avisos: " + projectController.warnings.length; color: foreground }
+            }
+        }
+    }
+}
