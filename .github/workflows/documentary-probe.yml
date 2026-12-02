@@ -1,0 +1,107 @@
+name: AutoMake - Documentário 1080p e perfis FPS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/documentary-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentary-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documentary:
+    name: 1080p / ${{ matrix.fps }} fps / ${{ matrix.seconds }} s
+    runs-on: windows-2022
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fps: 24
+            seconds: 6
+          - fps: 30
+            seconds: 180
+          - fps: 60
+            seconds: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Gerar mídia e roteiro locais
+        shell: pwsh
+        run: |
+          python tools/generate_documentary_demo.py --output out/demo --fps ${{ matrix.fps }} --seconds ${{ matrix.seconds }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Instalar Qt 6 com Multimedia
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: 'qtmultimedia'
+          cache: true
+      - name: Compilar aplicação
+        shell: pwsh
+        run: |
+          cmake -S app -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Obter e verificar runtime MLT externo
+        shell: pwsh
+        run: |
+          $url = "https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-win64-26.11.15.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP/shotcut.zip"
+          $hash = (Get-FileHash "$env:RUNNER_TEMP/shotcut.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne "d704c12a8ce6d1fbe1a13155578ee5cf36b749a26503500cce38d8e68f900b0d") { throw "Checksum divergente" }
+          Expand-Archive "$env:RUNNER_TEMP/shotcut.zip" "$env:RUNNER_TEMP/shotcut" -Force
+          $melt = Get-ChildItem "$env:RUNNER_TEMP/shotcut" -Filter melt.exe -Recurse -File | Select-Object -First 1
+          $probe = Get-ChildItem "$env:RUNNER_TEMP/shotcut" -Filter ffprobe.exe -Recurse -File | Select-Object -First 1
+          if (-not $melt -or -not $probe) { throw "Runtime incompleto" }
+          $melt.FullName | Set-Content "$env:RUNNER_TEMP/melt-path.txt"
+          $probe.FullName | Set-Content "$env:RUNNER_TEMP/probe-path.txt"
+      - name: Importar roteiro usando AutoMake.exe
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          python tools/run_gui_program.py --timeout 60 $exe --import-smoke "$env:GITHUB_WORKSPACE/out/demo/automake-script.json" "$env:GITHUB_WORKSPACE/out/demo/media" "$env:GITHUB_WORKSPACE/out/project"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Get-Content -Raw out/project/project.automake.json | ConvertFrom-Json
+          if ($p.clips.Count -ne 13 -or $p.warnings.Count -ne 0) { throw "Importação incompleta" }
+      - name: Renderizar e verificar todas as características do MP4
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
+          $mp4 = Join-Path $env:GITHUB_WORKSPACE "out/documentary.mp4"
+          $watch = [System.Diagnostics.Stopwatch]::StartNew()
+          python tools/run_gui_program.py --timeout 310 $exe --render-project "$env:GITHUB_WORKSPACE/out/project/project.automake.json" $mp4 $melt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $watch.Stop()
+          "Render wall time: $($watch.Elapsed.TotalSeconds) seconds"
+          python tools/verify_documentary_export.py --ffprobe $probe --video $mp4 --expected out/demo/expected.json --report out/export-report.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publicar evidências
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentary-${{ matrix.fps }}fps-${{ matrix.seconds }}s
+          path: |
+            out/documentary.mp4
+            out/export-report.json
+            out/demo/expected.json
+            out/demo/automake-script.json
+          retention-days: 7
+          if-no-files-found: error
