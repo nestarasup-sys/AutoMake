@@ -120,6 +120,9 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
         indexed.insert(id, resolved);
     }
     QJsonArray clips, warnings;
+    QSet<QString> sceneIds;
+    QSet<QString> elementIds;
+    int finalFrame = 0;
     for (const auto &sceneValue : scenes) {
         const auto scene = sceneValue.toObject();
         const auto elements = scene.value("elements").toArray();
@@ -129,7 +132,14 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
             setError("Duração de cena inválida.");
             return false;
         }
-        QSet<QString> elementIds;
+        const QString sceneId = scene.value("id").toString();
+        if (sceneId.isEmpty() || sceneIds.contains(sceneId)) {
+            setError("ID de cena vazio ou duplicado.");
+            return false;
+        }
+        sceneIds.insert(sceneId);
+        finalFrame = std::max(finalFrame, scene.value("startFrame").toInt()
+                                         + scene.value("durationFrames").toInt());
         for (const auto &value : elements) {
             QJsonObject element = value.toObject();
             const QString id = element.value("id").toString();
@@ -148,6 +158,13 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
             }
             elementIds.insert(id);
             const auto media = indexed.value(assetId).toObject();
+            if (!assetId.isEmpty()) {
+                const QString expectedKind = type == "scene3d" ? "model3d" : type;
+                if (media.value("kind").toString() != expectedKind) {
+                    setError("Tipo de mídia incompatível com o elemento.");
+                    return false;
+                }
+            }
             const bool missing = !assetId.isEmpty() && media.value("status").toString() == "missing";
             element.insert("sceneId", scene.value("id"));
             element.insert("timelineStartFrame", scene.value("startFrame").toInt() + element.value("startFrame").toInt());
@@ -157,6 +174,70 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
             clips.append(element);
             if (missing) warnings.append(QString("Mídia ausente: %1 (clip %2)")
                 .arg(media.value("fileName").toString(), id));
+        }
+    }
+    if (script.contains("narration") && !script.value("narration").isObject()) {
+        setError("Narração inválida: esperado objeto.");
+        return false;
+    }
+    const QJsonObject narration = script.value("narration").toObject();
+    if (narration.value("mode").toString() == "import") {
+        const QString assetId = narration.value("assetId").toString();
+        const auto voiceAsset = indexed.value(assetId).toObject();
+        if (assetId.isEmpty() || voiceAsset.value("kind").toString() != "audio") {
+            setError("narration.assetId precisa apontar para mídia de áudio.");
+            return false;
+        }
+        const QJsonValue offsetValue = narration.contains("offsetFrames")
+            ? narration.value("offsetFrames") : QJsonValue(0);
+        if (!wholeNumber(offsetValue, 0, 10000000)
+            || offsetValue.toInt() >= finalFrame) {
+            setError("A narração começa depois do fim do vídeo.");
+            return false;
+        }
+        bool explicitAudio = false;
+        QSet<int> usedTracks;
+        for (const auto &clipValue : clips) {
+            const auto clip = clipValue.toObject();
+            usedTracks.insert(clip.value("track").toInt());
+            if (clip.value("type").toString() == "audio"
+                && clip.value("assetId").toString() == assetId)
+                explicitAudio = true;
+        }
+        if (!explicitAudio) {
+            int voiceTrack = 0;
+            for (const int track : usedTracks)
+                voiceTrack = std::max(voiceTrack, track + 1);
+            if (voiceTrack > 1000) {
+                voiceTrack = 0;
+                while (voiceTrack <= 1000 && usedTracks.contains(voiceTrack))
+                    ++voiceTrack;
+            }
+            if (voiceTrack > 1000) {
+                setError("Nenhuma faixa livre para narração.");
+                return false;
+            }
+            QString voiceId = "__narration__";
+            while (elementIds.contains(voiceId))
+                voiceId += "_";
+            const int offset = offsetValue.toInt();
+            const bool missing = voiceAsset.value("status").toString() == "missing";
+            QJsonObject voice;
+            voice.insert("id", voiceId);
+            voice.insert("sceneId", "__narration__");
+            voice.insert("type", "audio");
+            voice.insert("assetId", assetId);
+            voice.insert("track", voiceTrack);
+            voice.insert("startFrame", offset);
+            voice.insert("timelineStartFrame", offset);
+            voice.insert("durationFrames", finalFrame - offset);
+            voice.insert("status", missing ? "missing" : "ready");
+            voice.insert("resolvedPath", missing ? QJsonValue(QJsonValue::Null)
+                                                 : voiceAsset.value("resolvedPath"));
+            clips.append(voice);
+            if (missing)
+                warnings.append(QString("Narração ausente: %1 (clip %2)")
+                                .arg(voiceAsset.value("fileName").toString(), voiceId));
         }
     }
     QJsonObject project;
@@ -171,6 +252,7 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
     project.insert("assets", allAssets);
     project.insert("clips", clips);
     project.insert("warnings", warnings);
+    project.insert("narration", script.value("narration"));
     project.insert("editable", true);
     QDir dir;
     if (!dir.mkpath(destinationPath + "/input")
