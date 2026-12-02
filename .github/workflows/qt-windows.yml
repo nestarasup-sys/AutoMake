@@ -46,6 +46,19 @@ jobs:
         run: |
           python tools/run_gui_program.py --timeout 30 "$env:GITHUB_WORKSPACE/build/Release/AutoMake.exe" --smoke-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compilar e testar gestos reais na timeline Qt Quick
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+          QT_QUICK_CONTROLS_STYLE: Basic
+        run: |
+          cmake -S app -B build-ui-tests -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAUTOMAKE_GUI_TESTS=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-ui-tests --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/run_gui_program.py --timeout 45 "$env:GITHUB_WORKSPACE/build-ui-tests/Release/AutoMake.exe" --timeline-ui-smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Preparar pacote portátil de protótipo
         shell: pwsh
         run: |

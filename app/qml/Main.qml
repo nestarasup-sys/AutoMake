@@ -336,11 +336,13 @@ ApplicationWindow {
                         Layout.fillWidth: true
                     }
                     Button {
+                        objectName: "timeline-undo"
                         text: "Desfazer"
                         enabled: projectController.canUndo
                         onClicked: window.tryEdit(projectController.undoEdit())
                     }
                     Button {
+                        objectName: "timeline-redo"
                         text: "Refazer"
                         enabled: projectController.canRedo
                         onClicked: window.tryEdit(projectController.redoEdit())
@@ -370,6 +372,7 @@ ApplicationWindow {
                 }
                 TimelinePanel {
                     id: timelinePanel
+                    objectName: "timeline-panel"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 225
                     controller: projectController
