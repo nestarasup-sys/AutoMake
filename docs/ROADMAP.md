@@ -35,3 +35,13 @@ A integração com libopenshot/MLT só será declarada concluída após os teste
 - [x] Quatro testes para relink e segurança, totalizando 13 testes locais
 - [ ] Integrar o relink ao painel de mídias da interface Qt
 - [ ] Validar o build Windows da interface em GitHub Actions
+
+## Reaproveitamento de bibliotecas existentes
+
+- [x] Pesquisar projetos open source e confirmar licenças principais
+- [x] Selecionar MLT v7.42.0 para primeiro teste, libopenshot v1.1.1 como alternativa
+- [x] Criar script de checkout dos códigos oficiais no Windows
+- [x] Verificar downloads dos dois motores via GitHub Actions
+- [ ] Compilar dependências completas e integrar primeiro motor com `VideoEngineAdapter`
+- [ ] Testar vídeo, seek, transições e export MP4 em Windows
+- [ ] Criar integração opcional de gráficos com Manim e narração Windows SAPI
