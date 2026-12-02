@@ -79,6 +79,13 @@ jobs:
           Write-Host "Clipes: $($p.clips.Count), avisos: $($p.warnings.Count)"
           $p.warnings | ForEach-Object { Write-Host "Aviso: $_" }
           if ($p.clips.Count -ne 13 -or $p.warnings.Count -ne 0) { throw "Importação incompleta" }
+          foreach ($asset in $p.assets) {
+            if ($asset.status -ne "found" -or -not (Test-Path -LiteralPath $asset.resolvedPath -PathType Leaf)) {
+              throw "Ativo importado inválido: $($asset.id)"
+            }
+          }
+          $ready = @($p.clips | Where-Object { $_.status -eq "ready" })
+          if ($ready.Count -ne 13) { throw "Clipes não ficaram prontos após importação" }
       - name: Renderizar e verificar todas as características do MP4
         env:
           QT_QPA_PLATFORM: offscreen
