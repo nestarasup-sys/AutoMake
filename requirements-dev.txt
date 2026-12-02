@@ -1,0 +1,3 @@
+# Ferramentas de testes (não são dependências obrigatórias do editor)
+# JSON Schema Draft 2020-12, MIT; somente validação do contrato em CI.
+jsonschema==4.26.0
