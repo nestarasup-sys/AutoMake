@@ -2,6 +2,14 @@
 
 **Atualizado em 02/12/2026.** Este documento registra somente resultados observados no repositório e no GitHub Actions. Não confundir código-fonte baixado, teste de um motor externo, e funcionalidade já integrada ao aplicativo.
 
+## Marco novo de integração C++/Qt/MLT — 02/12/2026
+
+**EXPORTAÇÃO MP4 PELO PRÓPRIO AUTOMAKE VALIDADA:** [execução GitHub Actions 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) concluiu com sucesso após correção do executor Windows para aguardar processo GUI. O próprio `AutoMake.exe --render-project` leu `project.automake.json`, converteu via `MltProjectWriter` em XML MLT, lançou `melt.exe` via `QProcess` sem shell e gerou MP4 com vídeo e áudio. O FFprobe contou **90 quadros, 3,008 segundos e faixas video/audio**. Artefato temporário `AutoMake-Qt-MLT-export-MP4` na execução (validade 7 dias). Isso é diferente da antiga prova MLT externa e é o primeiro render executado **pela aplicação**.
+
+Arquivos: `app/src/MltProjectWriter.cpp/.h`, `app/src/VideoEngineAdapter.cpp/.h`, `tools/create_mlt_integration_project.py`, workflow `.github/workflows/mlt-app-integration.yml`, guia [EXPORTACAO-MLT-APP.md](EXPORTACAO-MLT-APP.md). O usuário precisa apontar o `melt.exe` local de distribuição confiável. **O programa ainda não tem preview contínuo, transições avançadas, textos/gráficos renderizados ou 3D**. Export inicial trabalha com vídeo, imagem e áudio.
+
+**Edição básica recém-adicionada, ainda em nova verificação CI:** `ProjectController` agora contém `shiftClip`, `trimClip`, `deleteClip`, `undoEdit` e `redoEdit`, persistindo projeto em `QSaveFile`. A interface QML tem botões para mover/aparar em 1 segundo, excluir, desfazer/refazer. A workflow Windows foi ampliada com `--edit-smoke` para verificar edição, undo, redo e reabertura antes de exportar. **Não declarar esta segunda parte aprovada até verificar o workflow atualizado.** Ainda não existe drag/drop real.
+
 ## Repositório e sucessão
 
 - Repositório oficial público: https://github.com/nestarasup-sys/AutoMake
@@ -30,11 +38,11 @@
 
 Artefatos do catálogo: `AutoMake-deps-core` (~55 MB), `AutoMake-deps-media` (~6 MB), `AutoMake-deps-graphics` (~344 MB), `AutoMake-deps-ai` (~84 MB), expiram aproximadamente em **09/12/2026**. São **fontes upstream**, não bibliotecas compiladas nem integradas ao executável. As execuções MLT publicam `AutoMake-MLT-primeiro-MP4` e `AutoMake-MLT-prova-3faixas` (inclui XML e WAV), também temporários. Não redistribuir binário Shotcut sem avaliação jurídica.
 
-O MLT usado nessas provas veio do **runtime Shotcut v26.11.15** (pacote Windows oficial com checksum SHA-256 conferido), e foi executado **separadamente** do AutoMake. **O MLT ainda não foi linkado ao aplicativo C++/Qt.**
+O MLT usado nessas provas veio do **runtime Shotcut v26.11.15** (pacote Windows oficial com checksum SHA-256 conferido), e foi executado **separadamente** do AutoMake. **O MLT não é linkado como biblioteca ao Qt; a exportação experimental agora o executa como processo MLT externo a partir do próprio AutoMake.**
 
 ## Ainda não implementado
 
-- Player/preview real dentro do AutoMake, integração MLT/libopenshot e exportação pelo editor.
+- Player/preview contínuo dentro do AutoMake e integração nativa por linkagem MLT/libopenshot. **Exportação MP4 inicial pelo adaptador de processo externo já funciona**; efeitos e funções completas pendentes.
 - Composição de 2 ou mais faixas e narração sincronizada **no AutoMake**. Prova externa MLT de três faixas e áudio já passou, mas ainda não está integrada ao aplicativo.
 - Timeline interativa drag-and-drop, corte, trim, undo/redo, autosave e recuperação.
 - SQLite, thumbnails, indexação inteligente, cache de proxies e relink por UI.
@@ -46,7 +54,7 @@ O MLT usado nessas provas veio do **runtime Shotcut v26.11.15** (pacote Windows 
 
 1. Leia [AGENTS.md](../AGENTS.md) + [CONTEXTO_SUCESSAO.md](../handoff/CONTEXTO_SUCESSAO.md).
 2. A prova externa MLT com duas faixas de vídeo + WAV passou. Agora valide duração/frames e qualidade visual com ffprobe e componha mídia real de exemplo; **não** copie a UI do Shotcut.
-3. Criar um `VideoEngineAdapter` C++ com preview/seek e export para primeiro clipe; integrar ao Qt.
+3. `VideoEngineAdapter` C++ já exporta MP4 via processo externo; próximo passo é adicionar preview/seek e interface de timeline com drag/drop.
 4. Implementar modelo de timeline editável persistente e conectar JSON importado.
 5. Testar em GitHub Actions Windows, registrar link e atualizar este arquivo, handoff e issue correspondente.
 
