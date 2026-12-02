@@ -86,8 +86,8 @@
         {
           "id": "1080p_2460",
           "title": "Exportação H.264/AAC 1080p em 24/30/60 fps validada",
-          "done": false,
-          "evidence": null
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46853492874"
         },
         {
           "id": "project_round_trip",
