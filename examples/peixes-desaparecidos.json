@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "title": "Peixes desaparecidos",
+    "width": 1920,
+    "height": 1080,
+    "fps": {
+      "num": 30,
+      "den": 1
+    }
+  },
+  "narration": {
+    "mode": "import",
+    "assetId": "voice01",
+    "text": "Peixes estão desaparecendo deste rio.",
+    "offsetFrames": 0
+  },
+  "assets": [
+    {
+      "id": "voice01",
+      "kind": "audio",
+      "fileName": "narracao.wav",
+      "required": true
+    },
+    {
+      "id": "river01",
+      "kind": "video",
+      "fileName": "rio.mp4",
+      "required": true
+    },
+    {
+      "id": "fish01",
+      "kind": "image",
+      "fileName": "peixe.png",
+      "required": false
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene01",
+      "startFrame": 0,
+      "durationFrames": 180,
+      "elements": [
+        {
+          "id": "river",
+          "type": "video",
+          "assetId": "river01",
+          "track": 0,
+          "startFrame": 0,
+          "durationFrames": 180,
+          "fit": "cover"
+        },
+        {
+          "id": "fish",
+          "type": "image",
+          "assetId": "fish01",
+          "track": 1,
+          "startFrame": 30,
+          "durationFrames": 120,
+          "transform": {
+            "x": 0.5,
+            "y": 0.5,
+            "scale": 0.6,
+            "opacity": 1
+          },
+          "animation": {
+            "keyframes": [
+              {
+                "frame": 30,
+                "property": "transform.x",
+                "value": 0.2,
+                "easing": "linear"
+              },
+              {
+                "frame": 150,
+                "property": "transform.x",
+                "value": 0.8,
+                "easing": "linear"
+              }
+            ]
+          }
+        },
+        {
+          "id": "caption",
+          "type": "text",
+          "track": 2,
+          "startFrame": 20,
+          "durationFrames": 130,
+          "text": "PEIXES DESAPARECIDOS",
+          "style": {
+            "fontSize": 72,
+            "color": "#FFFFFF"
+          },
+          "animation": {
+            "preset": "fade-in",
+            "durationFrames": 15
+          }
+        }
+      ]
+    }
+  ],
+  "export": {
+    "container": "mp4",
+    "videoCodec": "h264",
+    "audioCodec": "aac"
+  }
+}
