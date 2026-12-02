@@ -1,0 +1,30 @@
+name: Teste de download das bibliotecas comunitarias
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/obter-componentes.ps1'
+      - '.github/workflows/community-download.yml'
+  workflow_dispatch:
+
+jobs:
+  obter-codigo-upstream:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [mlt, libopenshot]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clonar versao oficial
+        shell: pwsh
+        run: |
+          .\scripts\obter-componentes.ps1 -Componente "${{ matrix.component }}"
+      - name: Verificar checkout
+        shell: pwsh
+        run: |
+          $tag = if ("${{ matrix.component }}" -eq "mlt") { "v7.42.0" } else { "v1.1.1" }
+          $seen = (& git -C "external/${{ matrix.component }}" describe --tags --exact-match).Trim()
+          if ($LASTEXITCODE -ne 0 -or $seen -ne $tag) { throw "Tag inesperada: $seen" }
+          Write-Host "Checkout verificado: $seen"
