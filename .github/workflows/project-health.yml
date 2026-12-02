@@ -23,8 +23,8 @@ jobs:
   verify-plan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Testar integridade do plano
@@ -32,7 +32,7 @@ jobs:
       - name: Mostrar gates objetivos
         run: python tools/release_health.py --json-out dist/product-health.json --github-summary
       - name: Guardar relatório no histórico do CI
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automake-product-health
           path: dist/product-health.json

@@ -18,7 +18,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Baixar runtime Windows oficial do Shotcut (MLT + codecs)
         shell: pwsh
         run: |
@@ -84,7 +84,7 @@ jobs:
             Write-Host "Trilhas vide/soun presentes no MP4"
           }
       - name: Publicar video de teste (sem redistribuir Shotcut)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AutoMake-MLT-prova-3faixas
           path: |

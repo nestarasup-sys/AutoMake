@@ -25,8 +25,8 @@ jobs:
     name: Validar manifest e segurança
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Validar catálogo
@@ -45,8 +45,8 @@ jobs:
       matrix:
         group: [core, media, graphics, ai]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Baixar codigo-fonte da comunidade por SHA
@@ -76,7 +76,7 @@ jobs:
           Compress-Archive -Path "external/*" -DestinationPath "dist/AutoMake-deps-${{ matrix.group }}.zip" -CompressionLevel Optimal
       - name: Publicar pacote temporario da comunidade
         if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AutoMake-deps-${{ matrix.group }}
           path: dist/AutoMake-deps-${{ matrix.group }}.zip

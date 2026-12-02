@@ -34,8 +34,8 @@ jobs:
           - fps: 60
             seconds: 6
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Gerar mídia e roteiro locais
@@ -122,7 +122,7 @@ jobs:
           python tools/run_gui_program.py --timeout 560 $exe --playback-long $project $melt
           if ($LASTEXITCODE -ne 0) { throw "Prévia longa falhou: $LASTEXITCODE" }
       - name: Publicar evidências
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: documentary-${{ matrix.fps }}fps-${{ matrix.seconds }}s
           path: |
