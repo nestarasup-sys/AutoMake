@@ -60,7 +60,46 @@
       }
     },
     "narration": {
-      "type": "object"
+      "type": "object",
+      "description": "Narração global: no modo import, assetId aponta para um asset de áudio. Importadores geram uma faixa editável se não existir uma faixa de voz explícita.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "import implementado; outros modos reservados para implementação futura."
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "offsetFrames": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "import"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "assetId"
+            ]
+          }
+        }
+      ]
     },
     "assets": {
       "type": "array",
@@ -162,6 +201,38 @@
                 "durationFrames": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "style": {
+                  "type": "object",
+                  "properties": {
+                    "fontSize": {
+                      "type": "integer",
+                      "minimum": 8,
+                      "maximum": 240
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  }
+                },
+                "animation": {
+                  "type": "object",
+                  "description": "Suporte inicial de exportação: preset fade-in com durationFrames. Animação de imagens e outros tipos ainda limitada.",
+                  "properties": {
+                    "preset": {
+                      "type": "string"
+                    },
+                    "durationFrames": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
                 }
               }
             }
