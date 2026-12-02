@@ -1,0 +1,81 @@
+name: Catálogo e pacotes de fontes open source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deps/dependencies.lock.json'
+      - 'tools/manage_dependencies.py'
+      - 'tests/test_dependencies.py'
+      - '.github/workflows/dependency-bundles.yml'
+  workflow_dispatch:
+    inputs:
+      group:
+        description: 'Grupo de fontes: all, core, media, graphics, ai'
+        required: true
+        default: 'all'
+        type: choice
+        options: [all, core, media, graphics, ai]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validar manifest e segurança
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validar catálogo
+        run: python tools/manage_dependencies.py validate
+      - name: Testes de dependências
+        run: python -m unittest discover -s tests -p 'test_dependencies.py' -v
+
+  bundle-sources:
+    name: Pacote de fontes - ${{ matrix.group }}
+    needs: validate
+    if: ${{ github.event_name == 'push' || inputs.group == 'all' || inputs.group == matrix.group }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        group: [core, media, graphics, ai]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Baixar codigo-fonte da comunidade por SHA
+        shell: pwsh
+        run: |
+          python tools/manage_dependencies.py download --group "${{ matrix.group }}" --destination external --strip-git
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Conferir arquivo de origem de cada componente
+        shell: pwsh
+        run: |
+          $packages = Get-ChildItem -LiteralPath external -Directory
+          if ($packages.Count -lt 4) { throw "Grupo incompleto: $($packages.Count) dependencias." }
+          foreach ($p in $packages) {
+            $meta = Join-Path $p.FullName "AUTOMAKE_SOURCE_INFO.json"
+            if (-not (Test-Path -LiteralPath $meta)) { throw "Metadados ausentes: $meta" }
+            $item = Get-Content -LiteralPath $meta -Raw | ConvertFrom-Json
+            if ($item.sha -notmatch '^[a-f0-9]{40}$') { throw "SHA invalida para $($p.Name)" }
+            Write-Host "$($p.Name) -> $($item.sha)"
+          }
+      - name: Empacotar fontes verificadas (sem .git)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "external/*" -DestinationPath "dist/AutoMake-deps-${{ matrix.group }}.zip" -CompressionLevel Optimal
+      - name: Publicar pacote temporario da comunidade
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMake-deps-${{ matrix.group }}
+          path: dist/AutoMake-deps-${{ matrix.group }}.zip
+          retention-days: 7
+          if-no-files-found: error
