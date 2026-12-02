@@ -51,3 +51,7 @@
 4. Em sua resposta ao usuário, declare o que foi realmente alterado/publicado, o que não foi validado e próximas tarefas. **Não prometa execução em segundo plano.**
 
 Este arquivo existe para orientar agentes de programação e manter continuidade ao trocar de conversa.
+
+### Continuação planejada depois desta entrega
+
+A [issue #5 — Player de preview e seeking](https://github.com/nestarasup-sys/AutoMake/issues/5) detalha a próxima implementação, baseada na exportação que já funciona. Também foi corrigido nos controles QML o passo de 1 segundo para usar o FPS racional de cada projeto, em vez de fixar 30 quadros; confirmar CI Windows da revisão em https://github.com/nestarasup-sys/AutoMake/actions antes de declarar essa última correção aprovada. Priorizar preview de vídeo e áudio, playhead, seeking preciso e, depois, drag-and-drop da timeline; manter `project.automake.json` como fonte editável e preservar placeholders.
