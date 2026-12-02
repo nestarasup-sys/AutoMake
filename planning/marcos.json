@@ -59,8 +59,8 @@
           "title": "Arrasto, seleção, corte pela borda e troca de faixa validados manualmente",
           "done": false,
           "evidence": null,
-          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46861623260",
-          "remaining": "Gestos reais Qt Quick automatizados offscreen aprovados; validação manual Windows físico e ergonomia/DPI pendentes"
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46864405512",
+          "remaining": "Gestos Qt Quick automatizados, inclusive corte bilateral, aprovados; validação manual Windows físico e ergonomia/DPI pendentes"
         },
         {
           "id": "long_preview",
@@ -99,7 +99,9 @@
           "id": "project_round_trip",
           "title": "Importar, editar, fechar, abrir e exportar no mesmo projeto com GUI",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46867909378",
+          "remaining": "Importação e exportação do pacote, gestos e persistência testados separadamente; fluxo integral GUI físico pendente."
         },
         {
           "id": "doc3min",
@@ -118,13 +120,17 @@
           "id": "bundled_runtime",
           "title": "ZIP abre e exporta em Windows 11 limpo sem melt.exe separado",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46867909378",
+          "remaining": "Prévia empacotada exporta/reproduz com MLT oficial externo; assistente prepara ZIP upstream local. Runtime embutido auditado e Windows limpo ainda pendentes."
         },
         {
           "id": "third_party_licenses",
           "title": "Licenças, avisos e codecs auditados na distribuição",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46868567540",
+          "remaining": "Inventário/triagem do ZIP upstream, 536 binários em 9 famílias; licenças efetivas, fontes correspondentes, dependências transitivas e build separado não auditados."
         },
         {
           "id": "amd_cpu_fallback",
