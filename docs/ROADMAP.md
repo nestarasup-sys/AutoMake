@@ -28,3 +28,10 @@
 5. Compilar de forma reproduzível no Windows 11 x64.
 
 A integração com libopenshot/MLT só será declarada concluída após os testes.
+
+## Avanço de implementação
+
+- [x] Ferramenta CLI para reconectar arquivos ausentes sem deslocar clipes
+- [x] Quatro testes para relink e segurança, totalizando 13 testes locais
+- [ ] Integrar o relink ao painel de mídias da interface Qt
+- [ ] Validar o build Windows da interface em GitHub Actions
