@@ -50,6 +50,8 @@ VideoEngineAdapter::VideoEngineAdapter(QObject *parent)
         m_tempDir.reset();
     });
 }
+VideoEngineAdapter::~VideoEngineAdapter() = default;
+
 void VideoEngineAdapter::beginStatus(const QString &status) {
     m_status = status;
     emit stateChanged();
