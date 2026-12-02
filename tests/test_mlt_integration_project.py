@@ -25,6 +25,21 @@ class IntegrationProjectTests(unittest.TestCase):
             self.assertEqual([x["durationFrames"] for x in project["clips"]], [90, 60, 90])
             self.assertTrue(all(x["status"] == "ready" for x in project["clips"]))
 
+    def test_optional_text_title_with_fade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            media = [base / n for n in ("red.mp4", "blue.mp4", "voice.wav")]
+            for file in media:
+                file.write_bytes(b"fixture")
+            path = create_project(base / "project.json", *media, with_text=True)
+            project = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(len(project["clips"]), 4)
+            title = project["clips"][3]
+            self.assertEqual(title["type"], "text")
+            self.assertEqual(title["timelineStartFrame"], 5)
+            self.assertEqual(title["animation"]["preset"], "fade-in")
+            self.assertEqual(title["animation"]["durationFrames"], 12)
+
     def test_rejects_missing_media(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
