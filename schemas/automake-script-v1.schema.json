@@ -233,6 +233,12 @@
                       "minimum": 1
                     }
                   }
+                },
+                "sourceInFrame": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5000000,
+                  "description": "Primeiro quadro da fonte no FPS do projeto; somente imagem/vídeo/áudio. Padrão 0."
                 }
               }
             }

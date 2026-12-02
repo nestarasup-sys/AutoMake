@@ -70,6 +70,11 @@ Item {
                         root.seek(Math.round(value))
                 }
             }
+            Button {
+                text: "Dividir"
+                enabled: root.selectedClipId.length > 0
+                onClicked: { if (!controller.splitClip(root.selectedClipId, root.playheadFrame)) root.editFailed(controller.error) }
+            }
             Label { text: "Zoom"; color: root.textColor }
             Slider {
                 from: 0.7

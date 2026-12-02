@@ -8,6 +8,10 @@ on:
       - 'tools/create_mlt_integration_project.py'
       - 'tools/run_gui_program.py'
       - '.github/workflows/mlt-app-integration.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/mlt-app-integration.yml'
   workflow_dispatch:
 
 concurrency:
@@ -118,6 +122,24 @@ jobs:
           Copy-Item out/project.automake.json out/move-trim-test.json
           python tools/run_gui_program.py --timeout 30 $exe --move-trim-smoke "$env:GITHUB_WORKSPACE/out/move-trim-test.json" overlay
           if ($LASTEXITCODE -ne 0) { throw "Edição multifaixa falhou: $LASTEXITCODE" }
+      - name: Dividir clipe e exportar a composição dividida
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $copy = Join-Path $env:GITHUB_WORKSPACE "out/split-test.json"
+          Copy-Item out/project.automake.json $copy
+          python tools/run_gui_program.py --timeout 30 $exe --split-smoke $copy overlay
+          if ($LASTEXITCODE -ne 0) { throw "Divisão falhou: $LASTEXITCODE" }
+          python tools/run_gui_program.py --timeout 120 $exe --render-project $copy "$env:GITHUB_WORKSPACE/out/split-test.mp4" $melt
+          if ($LASTEXITCODE -ne 0) { throw "Exportação após divisão falhou" }
+          $probe = (Get-Content "$env:RUNNER_TEMP/probe-path.txt" -Raw).Trim()
+          $details = (& $probe -v error -count_frames -show_entries "stream=codec_type,nb_read_frames" -of json "$env:GITHUB_WORKSPACE/out/split-test.mp4") | Out-String | ConvertFrom-Json
+          $v = $details.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
+          if ([int]$v.nb_read_frames -ne 90) { throw "Divisão alterou a duração total" }
       - name: Testar edição com undo/redo e persistência do JSON no executável C++
         shell: pwsh
         env:
