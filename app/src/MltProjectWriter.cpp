@@ -1,0 +1,256 @@
+#include "MltProjectWriter.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QMap>
+#include <QSaveFile>
+#include <QVector>
+#include <QXmlStreamWriter>
+#include <algorithm>
+#include <limits>
+
+namespace {
+struct Clip {
+    int track = 0;
+    int start = 0;
+    int duration = 0;
+    QString type;
+    QString file;
+    bool missing = false;
+};
+
+void prop(QXmlStreamWriter &xml, const QString &name, const QString &value) {
+    xml.writeStartElement("property");
+    xml.writeAttribute("name", name);
+    xml.writeCharacters(value);
+    xml.writeEndElement();
+}
+void producer(QXmlStreamWriter &xml, const QString &id, const QString &service,
+              const QString &resource) {
+    xml.writeStartElement("producer");
+    xml.writeAttribute("id", id);
+    prop(xml, "mlt_service", service);
+    prop(xml, "resource", resource);
+    xml.writeEndElement();
+}
+void playlist(QXmlStreamWriter &xml, const QString &id,
+              const QVector<Clip> &clips, const QString &prefix) {
+    xml.writeStartElement("playlist");
+    xml.writeAttribute("id", id);
+    int cursor = 0;
+    for (int i = 0; i < clips.size(); ++i) {
+        const Clip &clip = clips[i];
+        if (clip.start > cursor) {
+            xml.writeEmptyElement("blank");
+            xml.writeAttribute("length", QString::number(clip.start - cursor));
+        }
+        if (clip.missing) {
+            xml.writeEmptyElement("blank");
+            xml.writeAttribute("length", QString::number(clip.duration));
+        } else {
+            xml.writeEmptyElement("entry");
+            xml.writeAttribute("producer", prefix + QString::number(i));
+            xml.writeAttribute("in", "0");
+            xml.writeAttribute("out", QString::number(clip.duration - 1));
+        }
+        cursor = clip.start + clip.duration;
+    }
+    xml.writeEndElement();
+}
+bool validNumber(const QJsonValue &v, int lower, int upper) {
+    if (!v.isDouble()) return false;
+    double x = v.toDouble();
+    return x >= lower && x <= upper && x == static_cast<int>(x);
+}
+} // namespace
+
+bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXml, QString *error) {
+    const auto fail = [error](const QString &why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (project.value("projectVersion").toString() != "0.1.0")
+        return fail("Versão do projeto não suportada.");
+    const QJsonObject video = project.value("video").toObject();
+    const QJsonObject fps = video.value("fps").toObject();
+    if (!validNumber(video.value("width"), 64, 7680)
+        || !validNumber(video.value("height"), 64, 4320)
+        || !validNumber(fps.value("num"), 1, 240000)
+        || !validNumber(fps.value("den"), 1, 1001)
+        || !project.value("clips").isArray())
+        return fail("Perfil de vídeo ou clipes inválidos.");
+
+    QMap<int, QVector<Clip>> videoTracks;
+    QMap<int, QVector<Clip>> audioTracks;
+    const auto items = project.value("clips").toArray();
+    if (items.isEmpty() || items.size() > 10000)
+        return fail("Projeto sem clipes ou grande demais.");
+    int lastFrame = 0;
+    for (const auto &item : items) {
+        const QJsonObject obj = item.toObject();
+        Clip clip;
+        clip.type = obj.value("type").toString();
+        if (clip.type != "video" && clip.type != "image" && clip.type != "audio")
+            return fail("Exportação inicial ainda não suporta: " + clip.type + ". Use vídeo, imagem ou áudio.");
+        if (!validNumber(obj.value("track"), 0, 256)
+            || !validNumber(obj.value("timelineStartFrame"), 0, 5000000)
+            || !validNumber(obj.value("durationFrames"), 1, 5000000))
+            return fail("Tempo ou faixa inválida em algum clipe.");
+        clip.track = obj.value("track").toInt();
+        clip.start = obj.value("timelineStartFrame").toInt();
+        clip.duration = obj.value("durationFrames").toInt();
+        if (clip.start > 5000000 - clip.duration)
+            return fail("Timeline excede limite permitido.");
+        clip.missing = obj.value("status").toString() == "missing";
+        if (!clip.missing) {
+            clip.file = obj.value("resolvedPath").toString();
+            if (clip.file.isEmpty() || !QFileInfo(clip.file).isFile())
+                return fail("Arquivo de mídia não encontrado: " + obj.value("id").toString());
+        }
+        if (clip.type == "audio")
+            audioTracks[clip.track].append(clip);
+        else
+            videoTracks[clip.track].append(clip);
+        lastFrame = std::max(lastFrame, clip.start + clip.duration);
+    }
+    if (lastFrame < 1 || lastFrame > 5000000)
+        return fail("Duração inválida.");
+    auto sortAndCheck = [&fail](QMap<int, QVector<Clip>> &groups) {
+        for (auto it = groups.begin(); it != groups.end(); ++it) {
+            auto &clips = it.value();
+            std::sort(clips.begin(), clips.end(), [](const Clip &a, const Clip &b) {
+                return a.start < b.start;
+            });
+            int end = 0;
+            for (const auto &clip : clips) {
+                if (clip.start < end)
+                    return fail("Dois clipes se sobrepõem na mesma faixa. Mova um deles antes de exportar.");
+                end = clip.start + clip.duration;
+            }
+        }
+        return true;
+    };
+    if (!sortAndCheck(videoTracks) || !sortAndCheck(audioTracks))
+        return false;
+    if (videoTracks.size() + audioTracks.size() > 128)
+        return fail("Faixas demais para o exportador inicial.");
+
+    QSaveFile file(outputXml);
+    if (!file.open(QIODevice::WriteOnly))
+        return fail("Não foi possível criar o projeto MLT temporário.");
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement("mlt");
+    xml.writeAttribute("producer", "main");
+    xml.writeAttribute("root", QDir::fromNativeSeparators(QFileInfo(outputXml).absolutePath()));
+    xml.writeEmptyElement("profile");
+    xml.writeAttribute("description", "AutoMake exported timeline");
+    xml.writeAttribute("width", QString::number(video.value("width").toInt()));
+    xml.writeAttribute("height", QString::number(video.value("height").toInt()));
+    xml.writeAttribute("progressive", "1");
+    xml.writeAttribute("sample_aspect_num", "1");
+    xml.writeAttribute("sample_aspect_den", "1");
+    xml.writeAttribute("display_aspect_num", QString::number(video.value("width").toInt()));
+    xml.writeAttribute("display_aspect_den", QString::number(video.value("height").toInt()));
+    xml.writeAttribute("frame_rate_num", QString::number(fps.value("num").toInt()));
+    xml.writeAttribute("frame_rate_den", QString::number(fps.value("den").toInt()));
+    xml.writeAttribute("colorspace", "709");
+
+    producer(xml, "background", "color", "#15171c");
+    int trackIndex = 0;
+    for (auto it = videoTracks.cbegin(); it != videoTracks.cend(); ++it) {
+        const QString prefix = "v" + QString::number(trackIndex) + "_";
+        const auto &clips = it.value();
+        for (int i = 0; i < clips.size(); ++i) {
+            if (!clips[i].missing) producer(xml, prefix + QString::number(i),
+                         clips[i].type == "image" ? "qimage" : "avformat",
+                         QDir::fromNativeSeparators(clips[i].file));
+        }
+        ++trackIndex;
+    }
+    trackIndex = 0;
+    for (auto it = audioTracks.cbegin(); it != audioTracks.cend(); ++it) {
+        const QString prefix = "a" + QString::number(trackIndex) + "_";
+        const auto &clips = it.value();
+        for (int i = 0; i < clips.size(); ++i)
+            if (!clips[i].missing) producer(xml, prefix + QString::number(i),
+                         "avformat", QDir::fromNativeSeparators(clips[i].file));
+        ++trackIndex;
+    }
+
+    xml.writeStartElement("playlist");
+    xml.writeAttribute("id", "background_track");
+    xml.writeEmptyElement("entry");
+    xml.writeAttribute("producer", "background");
+    xml.writeAttribute("in", "0");
+    xml.writeAttribute("out", QString::number(lastFrame - 1));
+    xml.writeEndElement();
+
+    trackIndex = 0;
+    for (auto it = videoTracks.cbegin(); it != videoTracks.cend(); ++it) {
+        playlist(xml, "video_track_" + QString::number(trackIndex), it.value(),
+                 "v" + QString::number(trackIndex) + "_");
+        ++trackIndex;
+    }
+    trackIndex = 0;
+    for (auto it = audioTracks.cbegin(); it != audioTracks.cend(); ++it) {
+        playlist(xml, "audio_track_" + QString::number(trackIndex), it.value(),
+                 "a" + QString::number(trackIndex) + "_");
+        ++trackIndex;
+    }
+
+    xml.writeStartElement("tractor");
+    xml.writeAttribute("id", "main");
+    xml.writeAttribute("in", "0");
+    xml.writeAttribute("out", QString::number(lastFrame - 1));
+    xml.writeStartElement("multitrack");
+    xml.writeEmptyElement("track");
+    xml.writeAttribute("producer", "background_track");
+    xml.writeAttribute("hide", "audio");
+    int index = 1;
+    for (int i = 0; i < videoTracks.size(); ++i) {
+        xml.writeEmptyElement("track");
+        xml.writeAttribute("producer", "video_track_" + QString::number(i));
+        xml.writeAttribute("hide", "audio");
+        ++index;
+    }
+    for (int i = 0; i < audioTracks.size(); ++i) {
+        xml.writeEmptyElement("track");
+        xml.writeAttribute("producer", "audio_track_" + QString::number(i));
+        xml.writeAttribute("hide", "video");
+        ++index;
+    }
+    xml.writeEndElement(); // multitrack
+
+    for (int i = 0; i < videoTracks.size(); ++i) {
+        xml.writeStartElement("transition");
+        xml.writeAttribute("id", "blend_" + QString::number(i));
+        xml.writeAttribute("in", "0");
+        xml.writeAttribute("out", QString::number(lastFrame - 1));
+        prop(xml, "a_track", "0");
+        prop(xml, "b_track", QString::number(i + 1));
+        prop(xml, "mlt_service", "qtblend");
+        prop(xml, "always_active", "1");
+        xml.writeEndElement();
+    }
+    for (int i = 0; i < audioTracks.size(); ++i) {
+        xml.writeStartElement("transition");
+        xml.writeAttribute("id", "mix_" + QString::number(i));
+        xml.writeAttribute("in", "0");
+        xml.writeAttribute("out", QString::number(lastFrame - 1));
+        prop(xml, "a_track", "0");
+        prop(xml, "b_track", QString::number(videoTracks.size() + i + 1));
+        prop(xml, "mlt_service", "mix");
+        prop(xml, "always_active", "1");
+        xml.writeEndElement();
+    }
+    xml.writeEndElement(); // tractor
+    xml.writeEndElement(); // mlt
+    xml.writeEndDocument();
+
+    if (xml.hasError() || !file.commit())
+        return fail("Falha ao gravar XML MLT.");
+    return true;
+}
