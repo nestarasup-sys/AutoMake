@@ -242,19 +242,19 @@ ApplicationWindow {
                             }
                             Button {
                                 text: "◀ 1s"
-                                onClicked: window.tryEdit(projectController.shiftClip(modelData.id, -30))
+                                onClicked: window.tryEdit(projectController.shiftClip(modelData.id, -projectController.frameStep))
                             }
                             Button {
                                 text: "1s ▶"
-                                onClicked: window.tryEdit(projectController.shiftClip(modelData.id, 30))
+                                onClicked: window.tryEdit(projectController.shiftClip(modelData.id, projectController.frameStep))
                             }
                             Button {
                                 text: "− 1s"
-                                onClicked: window.tryEdit(projectController.trimClip(modelData.id, -30))
+                                onClicked: window.tryEdit(projectController.trimClip(modelData.id, -projectController.frameStep))
                             }
                             Button {
                                 text: "+ 1s"
-                                onClicked: window.tryEdit(projectController.trimClip(modelData.id, 30))
+                                onClicked: window.tryEdit(projectController.trimClip(modelData.id, projectController.frameStep))
                             }
                             Button {
                                 text: "Excluir"
