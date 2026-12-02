@@ -20,6 +20,7 @@ class VideoEngineAdapter final : public QObject {
     Q_PROPERTY(QString meltPath READ meltPath WRITE setMeltPath NOTIFY stateChanged)
 public:
     explicit VideoEngineAdapter(QObject *parent = nullptr);
+    ~VideoEngineAdapter() override;
     bool busy() const { return m_busy; }
     QString status() const { return m_status; }
     QString error() const { return m_error; }
