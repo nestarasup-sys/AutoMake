@@ -10,6 +10,10 @@ on:
       - '.github/workflows/mlt-app-integration.yml'
   workflow_dispatch:
 
+concurrency:
+  group: automake-qt-mlt-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
