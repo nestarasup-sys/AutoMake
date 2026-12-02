@@ -24,6 +24,7 @@ public:
                                  const QString &meltExe, int frame,
                                  const QString &outputPng = QString());
     Q_INVOKABLE void cancel();
+    Q_INVOKABLE void invalidate();
 signals:
     void changed();
     void frameReady(int frame, const QString &path);
@@ -39,4 +40,5 @@ private:
     int m_requestedFrame = 0;
     int m_currentFrame = -1;
     bool m_busy = false;
+    bool m_invalidated = false;
 };

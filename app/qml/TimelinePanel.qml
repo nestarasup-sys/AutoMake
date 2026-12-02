@@ -10,6 +10,7 @@ Item {
     property string meltExe: ""
     property string projectFile: ""
     property int playheadFrame: 0
+    property string selectedClipId: ""
     property real pixelsPerFrame: 3
     property int laneHeight: 50
     property color textColor: "#f3f4f7"
@@ -17,8 +18,8 @@ Item {
 
     function seek(frame) {
         playheadFrame = Math.max(0, Math.min(Math.max(0, controller.totalFrames - 1), frame))
-        if (proxy.ready && proxy.player.seekable) {
-            proxy.seekFrame(playheadFrame)
+        if (proxy.ready) {
+            if (proxy.player.seekable) proxy.seekFrame(playheadFrame)
             return
         }
         if (proxy.busy || preview.busy) return
@@ -115,17 +116,19 @@ Item {
                     model: controller.clips
                     delegate: Rectangle {
                         id: clipBlock
-                        property real startingX: 0
-                        x: modelData.timelineStartFrame * root.pixelsPerFrame
-                        y: modelData.track * root.laneHeight + 10
-                        width: Math.max(24, modelData.durationFrames * root.pixelsPerFrame)
+                        property real dragX: 0
+                        property real dragY: 0
+                        property real trimX: 0
+                        x: modelData.timelineStartFrame * root.pixelsPerFrame + dragX
+                        y: modelData.track * root.laneHeight + 10 + dragY
+                        width: Math.max(12, modelData.durationFrames * root.pixelsPerFrame + trimX)
                         height: 36
                         radius: 5
                         z: 2
                         color: modelData.status === "missing" ? "#7c4a28"
                               : modelData.type === "audio" ? "#276453" : "#285b98"
                         border.color: modelData.status === "missing" ? "#f2ad64" : "#83b9ff"
-                        border.width: 1
+                        border.width: root.selectedClipId === modelData.id ? 3 : 1
                         Text {
                             anchors.fill: parent
                             anchors.margins: 7
@@ -137,23 +140,56 @@ Item {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            drag.target: clipBlock
-                            drag.axis: Drag.XAxis
-                            drag.minimumX: 0
-                            drag.maximumX: Math.max(0, scroller.contentWidth - clipBlock.width)
-                            onPressed: clipBlock.startingX = modelData.timelineStartFrame * root.pixelsPerFrame
-                            onReleased: {
-                                var delta = Math.round((clipBlock.x - clipBlock.startingX) / root.pixelsPerFrame)
-                                if (delta !== 0) {
-                                    if (!controller.shiftClip(modelData.id, delta)) {
-                                        clipBlock.x = clipBlock.startingX
-                                        root.editFailed(controller.error)
-                                    }
-                                } else {
-                                    clipBlock.x = clipBlock.startingX
-                                }
+                            anchors.rightMargin: Math.min(10, clipBlock.width / 3)
+                            preventStealing: true
+                            property point origin
+                            onPressed: function(mouse) {
+                                root.selectedClipId = modelData.id
+                                origin = mapToItem(scroller.contentItem, mouse.x, mouse.y)
                             }
+                            onPositionChanged: function(mouse) {
+                                if (!pressed) return
+                                const p = mapToItem(scroller.contentItem, mouse.x, mouse.y)
+                                clipBlock.dragX = Math.max(-modelData.timelineStartFrame * root.pixelsPerFrame, p.x - origin.x)
+                                clipBlock.dragY = Math.max(-modelData.track * root.laneHeight,
+                                    Math.min((controller.laneCount-1-modelData.track)*root.laneHeight, p.y-origin.y))
+                            }
+                            onReleased: {
+                                const start = Math.max(0, modelData.timelineStartFrame + Math.round(clipBlock.dragX/root.pixelsPerFrame))
+                                const track = Math.max(0, modelData.track + Math.round(clipBlock.dragY/root.laneHeight))
+                                clipBlock.dragX = 0; clipBlock.dragY = 0
+                                if (!controller.moveClip(modelData.id, start, track)) root.editFailed(controller.error)
+                            }
+                            onCanceled: { clipBlock.dragX = 0; clipBlock.dragY = 0 }
                             onDoubleClicked: root.seek(modelData.timelineStartFrame)
+                        }
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: Math.min(10, clipBlock.width / 3)
+                            radius: 3
+                            color: "#c3d4ec"
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.SizeHorCursor
+                                preventStealing: true
+                                property real originX
+                                onPressed: function(mouse) {
+                                    root.selectedClipId = modelData.id
+                                    originX = mapToItem(scroller.contentItem, mouse.x, mouse.y).x
+                                }
+                                onPositionChanged: function(mouse) {
+                                    if (pressed) clipBlock.trimX = Math.max((1-modelData.durationFrames)*root.pixelsPerFrame,
+                                        mapToItem(scroller.contentItem, mouse.x, mouse.y).x-originX)
+                                }
+                                onReleased: {
+                                    const delta = Math.round(clipBlock.trimX/root.pixelsPerFrame)
+                                    clipBlock.trimX = 0
+                                    if (delta !== 0 && !controller.trimClip(modelData.id, delta)) root.editFailed(controller.error)
+                                }
+                                onCanceled: clipBlock.trimX = 0
+                            }
                         }
                     }
                 }
@@ -169,7 +205,7 @@ Item {
         }
         Label {
             Layout.fillWidth: true
-            text: "Arraste os clipes horizontalmente; dê dois cliques para visualizar um quadro. Sobreposições na mesma faixa são bloqueadas."
+            text: "Arraste clipes entre faixas; use a borda direita para aparar. Dois cliques buscam o quadro."
             color: "#a9b2c0"
             font.pixelSize: 11
             elide: Text.ElideRight

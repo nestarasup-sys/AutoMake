@@ -94,6 +94,30 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/create_mlt_integration_project.py --destination out/project.automake.json --background out/red.mp4 --overlay out/blue.mp4 --audio out/fixture/narration-tone.wav --with-text
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Testar relink da narração e edição multifaixa em cópias
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $source = Join-Path $env:GITHUB_WORKSPACE "out/documentario/project.automake.json"
+          $copy = Join-Path $env:GITHUB_WORKSPACE "out/documentario/relink-test.json"
+          Copy-Item $source $copy
+          $data = Get-Content -Raw $copy | ConvertFrom-Json
+          $voice = $data.assets | Where-Object { $_.id -eq "voice01" } | Select-Object -First 1
+          if (-not $voice) { throw "Ativo de voz não encontrado" }
+          $name = Split-Path -Leaf $voice.fileName
+          $wav = Join-Path $env:GITHUB_WORKSPACE "out/$name"
+          Copy-Item "out/fixture/narration-tone.wav" $wav
+          python tools/run_gui_program.py --timeout 30 $exe --relink-smoke $copy __narration__ $wav
+          if ($LASTEXITCODE -ne 0) { throw "Relink falhou: $LASTEXITCODE" }
+          $after = Get-Content -Raw $copy | ConvertFrom-Json
+          $linked = $after.clips | Where-Object { $_.id -eq "__narration__" }
+          if ($after.warnings.Count -ne 2 -or $linked.durationFrames -ne 180 -or $linked.timelineStartFrame -ne 0) { throw "Relink alterou a timeline ou os avisos" }
+          Copy-Item out/project.automake.json out/move-trim-test.json
+          python tools/run_gui_program.py --timeout 30 $exe --move-trim-smoke "$env:GITHUB_WORKSPACE/out/move-trim-test.json" overlay
+          if ($LASTEXITCODE -ne 0) { throw "Edição multifaixa falhou: $LASTEXITCODE" }
       - name: Testar edição com undo/redo e persistência do JSON no executável C++
         shell: pwsh
         env:

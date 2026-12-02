@@ -18,14 +18,10 @@ ApplicationWindow {
     property color accentColor: "#4488ed"
     property string importPath: ""
     property string errorPopupMessage: ""
+    property string relinkId: ""
+    property string relinkProjectPath: ""
     property bool showingEditor: projectController.title.length > 0
     onShowingEditorChanged: { if (!showingEditor) proxyPreview.pause() }
-    Connections {
-        target: videoEngine
-        function onStateChanged() {
-            if (proxyPreview.ready && proxyPreview.player.source.toString().length === 0) proxyPreview.invalidate()
-        }
-    }
     function tryEdit(ok) {
         if (!ok) {
             window.errorPopupMessage = projectController.error
@@ -72,7 +68,15 @@ ApplicationWindow {
         id: meltFile
         title: "Selecione melt.exe da sua instalação MLT/Shotcut"
         nameFilters: ["Executável MLT (melt.exe)", "Executáveis (*.exe)"]
-        onAccepted: { proxyPreview.invalidate(); videoEngine.setMeltPath(selectedFile.toString()) }
+        onAccepted: { proxyPreview.invalidate(); framePreview.invalidate(); videoEngine.setMeltPath(selectedFile.toString()) }
+    }
+    FileDialog {
+        id: relinkFile
+        title: "Localizar o arquivo original"
+        onAccepted: {
+            if (window.relinkProjectPath === projectController.projectPath)
+                window.tryEdit(projectController.relinkClip(window.relinkId, selectedFile.toString()))
+        }
     }
     FileDialog {
         id: saveVideoFile
@@ -241,7 +245,7 @@ ApplicationWindow {
                     }
                     Button {
                         text: videoEngine.busy ? "Exportando..." : "Exportar MP4"
-                        enabled: !videoEngine.busy
+                        enabled: !videoEngine.busy && !proxyPreview.busy && !framePreview.busy
                         onClicked: saveVideoFile.open()
                     }
                     Button {
@@ -327,6 +331,15 @@ ApplicationWindow {
                             Button {
                                 text: "+ 1s"
                                 onClicked: window.tryEdit(projectController.trimClip(modelData.id, projectController.frameStep))
+                            }
+                            Button {
+                                text: "Localizar mídia"
+                                visible: modelData.status === "missing"
+                                onClicked: {
+                                    window.relinkId = modelData.id
+                                    window.relinkProjectPath = projectController.projectPath
+                                    relinkFile.open()
+                                }
                             }
                             Button {
                                 text: "Excluir"

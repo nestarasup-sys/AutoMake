@@ -7,6 +7,7 @@
 #include <QSaveFile>
 #include <QUrl>
 #include <QSet>
+#include <QImageReader>
 #include <algorithm>
 
 static QString nativePath(const QString &value) {
@@ -42,6 +43,7 @@ bool ProjectController::loadProject(const QString &input) {
         setError("Não foi possível abrir o projeto.");
         return false;
     }
+    if (file.size() > 8 * 1024 * 1024) { setError("Projeto maior que 8 MiB."); return false; }
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
     const QJsonObject root = doc.object();
     if (root.value("projectVersion").toString() != "0.1.0" || !root.value("clips").isArray()) {
@@ -293,7 +295,7 @@ int ProjectController::laneCount() const {
     int maxTrack = -1;
     for (const auto &item : m_clips)
         maxTrack = std::max(maxTrack, item.toMap().value("track").toInt());
-    return std::max(3, std::min(256, maxTrack + 1));
+    return std::max(3, std::min(257, maxTrack + 2));
 }
 int ProjectController::frameStep() const {
     const QJsonObject fps = m_projectData.value("video").toObject().value("fps").toObject();
@@ -355,6 +357,94 @@ bool overlapsSameTrack(const QJsonArray &clips, int editedIndex, const QJsonObje
     return false;
 }
 } // namespace
+bool ProjectController::relinkClip(const QString &id, const QString &filePath) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    const QFileInfo chosen(nativePath(filePath));
+    if (!chosen.isFile() || !chosen.isReadable() || chosen.canonicalFilePath().isEmpty()) {
+        setError("Escolha um arquivo local existente e legível."); return false;
+    }
+    auto clips = m_projectData.value("clips").toArray();
+    auto assets = m_projectData.value("assets").toArray();
+    QString assetId;
+    for (const auto &value : clips) {
+        const auto clip = value.toObject();
+        if (clip.value("id").toString() == id && clip.value("status").toString() == "missing")
+            assetId = clip.value("assetId").toString();
+    }
+    if (assetId.isEmpty()) { setError("Selecione um clipe de mídia ausente."); return false; }
+    int assetIndex = -1;
+    QJsonObject asset;
+    for (int i = 0; i < assets.size(); ++i) {
+        if (assets[i].toObject().value("id").toString() != assetId) continue;
+        if (assetIndex >= 0) { setError("ID de mídia duplicado."); return false; }
+        assetIndex = i;
+        asset = assets[i].toObject();
+    }
+    if (assetIndex < 0) { setError("Ativo não encontrado no projeto."); return false; }
+    const QString expected = QFileInfo(asset.value("fileName").toString()).fileName();
+    if (expected.isEmpty() || chosen.fileName() != expected) {
+        setError("Selecione o arquivo original com o nome: " + expected); return false;
+    }
+    const QString kind = asset.value("kind").toString();
+    const QString suffix = chosen.suffix().toLower();
+    const bool valid = (kind == "image" && QImageReader(chosen.absoluteFilePath()).canRead())
+        || (kind == "audio" && QStringList{"wav","mp3","flac","ogg","opus","m4a","aac"}.contains(suffix))
+        || (kind == "video" && QStringList{"mp4","mov","mkv","webm","avi","m4v","mts"}.contains(suffix))
+        || (kind == "model3d" && QStringList{"glb","gltf","obj","fbx","blend"}.contains(suffix));
+    if (!valid) { setError("Formato incompatível com o tipo da mídia."); return false; }
+    asset.insert("status", "found");
+    asset.insert("resolvedPath", chosen.canonicalFilePath());
+    assets[assetIndex] = asset;
+    for (int i = 0; i < clips.size(); ++i) {
+        auto clip = clips[i].toObject();
+        if (clip.value("assetId").toString() != assetId) continue;
+        clip.insert("status", "ready");
+        clip.insert("resolvedPath", chosen.canonicalFilePath());
+        clips[i] = clip;
+    }
+    // Rebuild missing-media warnings from the surviving placeholders.
+    QJsonArray warnings;
+    for (const auto &value : clips) {
+        const auto clip = value.toObject();
+        if (clip.value("status").toString() != "missing") continue;
+        QString name = clip.value("assetId").toString();
+        for (const auto &av : assets) {
+            const auto a = av.toObject();
+            if (a.value("id") == clip.value("assetId")) { name = a.value("fileName").toString(); break; }
+        }
+        warnings.append(QString("Mídia ausente: %1 (clip %2)").arg(name, clip.value("id").toString()));
+    }
+    auto next = m_projectData;
+    next.insert("assets", assets);
+    next.insert("clips", clips);
+    next.insert("warnings", warnings);
+    return commitEdit(next);
+}
+bool ProjectController::moveClip(const QString &id, int startFrame, int track) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        auto clip = clips[i].toObject();
+        if (clip.value("id").toString() != id) continue;
+        const int duration = clip.value("durationFrames").toInt();
+        if (track < 0 || track > 256 || startFrame < 0 || duration < 1
+            || qint64(startFrame) + duration > 5000000) {
+            setError("Posição ou faixa inválida."); return false;
+        }
+        if (track == clip.value("track").toInt() && startFrame == clip.value("timelineStartFrame").toInt())
+            return true;
+        clip.insert("timelineStartFrame", startFrame);
+        clip.insert("track", track);
+        if (overlapsSameTrack(clips, i, clip)) {
+            setError("O movimento se sobrepõe a outro clipe da mesma faixa."); return false;
+        }
+        clips[i] = clip;
+        auto next = m_projectData;
+        next.insert("clips", clips);
+        return commitEdit(next);
+    }
+    setError("Clipe não encontrado."); return false;
+}
 bool ProjectController::shiftClip(const QString &id, int deltaFrames) {
     if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
     auto clips = m_projectData.value("clips").toArray();

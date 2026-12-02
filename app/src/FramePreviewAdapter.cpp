@@ -32,6 +32,7 @@ FramePreviewAdapter::FramePreviewAdapter(QObject *parent) : QObject(parent) {
             [this](int code, QProcess::ExitStatus status) {
         if (!m_busy) return;
         m_busy = false;
+        if (m_invalidated) { m_temp.reset(); emit changed(); return; }
         const QFileInfo info(m_outputPath);
         if (status == QProcess::NormalExit && code == 0
             && info.isFile() && info.size() > 500) {
@@ -61,8 +62,12 @@ void FramePreviewAdapter::fail(const QString &message) {
 bool FramePreviewAdapter::requestFrame(const QString &projectInput,
                                       const QString &meltInput, int frame,
                                       const QString &outputInput) {
-    if (m_busy) return false;
+    if (m_busy || m_process.state() != QProcess::NotRunning) return false;
+    m_invalidated = false;
+    m_frameUrl.clear();
+    m_currentFrame = -1;
     m_error.clear();
+    emit changed();
     const QString projectFile = fromUrl(projectInput);
     const QString meltExe = fromUrl(meltInput);
     const QFileInfo melt(meltExe);
@@ -134,4 +139,14 @@ bool FramePreviewAdapter::requestFrame(const QString &projectInput,
 }
 void FramePreviewAdapter::cancel() {
     if (m_busy) m_process.kill();
+}
+
+void FramePreviewAdapter::invalidate() {
+    m_invalidated = true;
+    m_frameUrl.clear();
+    m_currentFrame = -1;
+    m_error.clear();
+    if (m_busy) m_process.kill();
+    else m_temp.reset();
+    emit changed();
 }

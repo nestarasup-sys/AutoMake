@@ -158,13 +158,13 @@ bool PreviewProxyService::prepare(const QString &projectFile, const QString &mel
         "vcodec=libx264", "acodec=aac", "ab=96k", "preset=ultrafast",
         "crf=28", "pix_fmt=yuv420p", "real_time=-1",
         QString("s=%1x%2").arg(w).arg(h)});
-    m_process.start();
     m_watchdog.start();
+    m_process.start();
     return true;
 }
 int PreviewProxyService::currentFrame() const {
     if (!m_ready || !m_frames) return 0;
-    return int(std::clamp<qint64>(m_player.position()*m_num/(1000LL*m_den), 0, m_frames-1));
+    return int(std::clamp<qint64>((m_player.position()*m_num + 500LL*m_den)/(1000LL*m_den), 0, m_frames-1));
 }
 void PreviewProxyService::attachVideoSink(QVideoSink *sink) { m_player.setVideoSink(sink); }
 void PreviewProxyService::play() { if (m_ready) m_player.play(); }

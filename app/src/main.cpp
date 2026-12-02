@@ -24,6 +24,51 @@ int main(int argc, char **argv) {
         if (args.size() != playbackCli + 3) return 49;
         return playbackSmoke(app, args.at(playbackCli+1), args.at(playbackCli+2));
     }
+    const int relinkCli = args.indexOf("--relink-smoke");
+    if (relinkCli != -1) {
+        if (args.size() != relinkCli + 4) return 61;
+        ProjectController editor;
+        if (!editor.openProject(args.at(relinkCli+1))) return 62;
+        const QString id = args.at(relinkCli+2);
+        const QString chosen = args.at(relinkCli+3);
+        const auto initial = editor.clips();
+        if (editor.relinkClip(id, chosen + ".wrong")) return 63;
+        if (!editor.relinkClip(id, chosen)) { qCritical() << editor.error(); return 64; }
+        if (!editor.undoEdit() || editor.clips() != initial || !editor.redoEdit()) return 65;
+        ProjectController loaded;
+        if (!loaded.openProject(args.at(relinkCli+1))) return 66;
+        for (const auto &value : loaded.clips()) {
+            const auto clip = value.toMap();
+            if (clip.value("id").toString() == id && clip.value("status").toString() == "ready") {
+                qInfo() << "Relink salvo e reaberto:" << id; return 0;
+            }
+        }
+        return 67;
+    }
+    const int moveCli = args.indexOf("--move-trim-smoke");
+    if (moveCli != -1) {
+        if (args.size() != moveCli + 3) return 71;
+        ProjectController editor;
+        if (!editor.openProject(args.at(moveCli+1))) return 72;
+        const auto initial = editor.clips();
+        const QString id = args.at(moveCli+2);
+        if (editor.moveClip(id, -1, 5) || !editor.moveClip(id, 20, 5)
+            || !editor.trimClip(id, -5)) return 73;
+        const auto edited = editor.clips();
+        if (!editor.undoEdit() || !editor.undoEdit() || editor.clips() != initial
+            || !editor.redoEdit() || !editor.redoEdit() || editor.clips() != edited) return 74;
+        ProjectController loaded;
+        if (!loaded.openProject(args.at(moveCli+1)) || loaded.clips() != edited) return 75;
+        for (const auto &value : edited) {
+            const auto clip = value.toMap();
+            if (clip.value("id").toString() == id && clip.value("track").toInt() == 5
+                && clip.value("timelineStartFrame").toInt() == 20
+                && clip.value("durationFrames").toInt() == 55) {
+                qInfo() << "Mudança de faixa, trim e histórico persistidos"; return 0;
+            }
+        }
+        return 76;
+    }
     const int importCli = args.indexOf("--import-smoke");
     if (importCli != -1) {
         if (args.size() != importCli + 4) return 41;
@@ -128,6 +173,7 @@ int main(int argc, char **argv) {
     ProjectController project;
     PreviewProxyService proxyPreview;
     QObject::connect(&project, &ProjectController::projectChanged, &proxyPreview, &PreviewProxyService::invalidate);
+    QObject::connect(&project, &ProjectController::projectChanged, &framePreview, &FramePreviewAdapter::invalidate);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("projectController", &project);
     engine.rootContext()->setContextProperty("videoEngine", &videoEngine);
