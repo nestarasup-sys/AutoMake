@@ -43,6 +43,7 @@ public:
     Q_INVOKABLE bool shiftClip(const QString &id, int deltaFrames);
     Q_INVOKABLE bool splitClip(const QString &id, int absoluteFrame);
     Q_INVOKABLE bool trimClip(const QString &id, int deltaFrames);
+    Q_INVOKABLE bool trimClipStart(const QString &id, int deltaFrames);
     Q_INVOKABLE bool deleteClip(const QString &id);
     Q_INVOKABLE bool undoEdit();
     Q_INVOKABLE bool redoEdit();

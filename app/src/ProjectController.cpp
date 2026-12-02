@@ -457,6 +457,21 @@ bool ProjectController::editTitle(const QString &id, const QString &text, int fo
     }
     setError("Título não encontrado."); return false;
 }
+// Warnings are derived from surviving missing clips, not stale deleted IDs.
+static QJsonArray missingClipWarnings(const QJsonArray &clips, const QJsonArray &assets) {
+    QJsonArray warnings;
+    for (const auto &value : clips) {
+        const auto clip = value.toObject();
+        if (clip.value("status").toString() != "missing") continue;
+        QString name = clip.value("assetId").toString();
+        for (const auto &av : assets) {
+            const auto a = av.toObject();
+            if (a.value("id") == clip.value("assetId")) { name = a.value("fileName").toString(); break; }
+        }
+        warnings.append(QString("Mídia ausente: %1 (clip %2)").arg(name, clip.value("id").toString()));
+    }
+    return warnings;
+}
 bool ProjectController::relinkClip(const QString &id, const QString &filePath) {
     if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
     const QFileInfo chosen(nativePath(filePath));
@@ -502,18 +517,7 @@ bool ProjectController::relinkClip(const QString &id, const QString &filePath) {
         clip.insert("resolvedPath", chosen.canonicalFilePath());
         clips[i] = clip;
     }
-    // Rebuild missing-media warnings from the surviving placeholders.
-    QJsonArray warnings;
-    for (const auto &value : clips) {
-        const auto clip = value.toObject();
-        if (clip.value("status").toString() != "missing") continue;
-        QString name = clip.value("assetId").toString();
-        for (const auto &av : assets) {
-            const auto a = av.toObject();
-            if (a.value("id") == clip.value("assetId")) { name = a.value("fileName").toString(); break; }
-        }
-        warnings.append(QString("Mídia ausente: %1 (clip %2)").arg(name, clip.value("id").toString()));
-    }
+    const auto warnings = missingClipWarnings(clips, assets);
     auto next = m_projectData;
     next.insert("assets", assets);
     next.insert("clips", clips);
@@ -603,13 +607,7 @@ bool ProjectController::splitClip(const QString &id, int absoluteFrame) {
         clips.insert(i+1, right);
         auto next = m_projectData;
         next.insert("clips", clips);
-        // Preserve missing-media warnings for both resulting placeholders.
-        if (left.value("status").toString() == "missing") {
-            auto warnings = next.value("warnings").toArray();
-            warnings.append(QString("Mídia ausente: %1 (clip %2)")
-                .arg(right.value("assetId").toString(), right.value("id").toString()));
-            next.insert("warnings", warnings);
-        }
+        next.insert("warnings", missingClipWarnings(clips, next.value("assets").toArray()));
         return commitEdit(next);
     }
     setError("Clipe não encontrado."); return false;
@@ -627,7 +625,16 @@ bool ProjectController::trimClip(const QString &id, int deltaFrames) {
             setError("A duração precisa ter pelo menos um quadro e caber na timeline.");
             return false;
         }
+        if (deltaFrames == 0) { setError({}); return true; }
         clip.insert("durationFrames", static_cast<int>(duration));
+        if (clip.value("type").toString() == "text") {
+            auto animation = clip.value("animation").toObject();
+            if (animation.value("preset").toString() == "fade-in" &&
+                animation.value("durationFrames").toInt() > duration) {
+                if (duration < 2) clip.remove("animation");
+                else { animation.insert("durationFrames", int(duration)); clip.insert("animation", animation); }
+            }
+        }
         if (overlapsSameTrack(clips, i, clip)) {
             setError("A duração se sobrepõe a outro clipe da mesma faixa.");
             return false;
@@ -640,6 +647,39 @@ bool ProjectController::trimClip(const QString &id, int deltaFrames) {
     setError("Clipe não encontrado.");
     return false;
 }
+bool ProjectController::trimClipStart(const QString &id, int deltaFrames) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        auto clip = clips[i].toObject();
+        if (clip.value("id").toString() != id) continue;
+        const QString type = clip.value("type").toString();
+        // Animated clips need keyframe rebasing; do not silently change the effect.
+        if (!QStringList{"video","audio","image","text"}.contains(type) ||
+            !clip.value("animation").toObject().isEmpty()) {
+            setError("A borda esquerda aceita clipes sem animação nesta versão."); return false;
+        }
+        const qint64 start = qint64(clip.value("timelineStartFrame").toInt()) + deltaFrames;
+        const qint64 length = qint64(clip.value("durationFrames").toInt()) - deltaFrames;
+        const qint64 source = qint64(clip.value("sourceInFrame").toInt(0)) + deltaFrames;
+        if (start < 0 || length < 1 || start + length > 5000000 ||
+            (type != "text" && (source < 0 || source + length > 5000000))) {
+            setError("Corte inicial fora do clipe ou da mídia de origem."); return false;
+        }
+        if (!deltaFrames) { setError({}); return true; }
+        clip.insert("timelineStartFrame", int(start));
+        clip.insert("durationFrames", int(length));
+        if (type != "text") clip.insert("sourceInFrame", int(source));
+        if (overlapsSameTrack(clips, i, clip)) {
+            setError("O corte se sobrepõe a outro clipe da mesma faixa."); return false;
+        }
+        clips[i] = clip;
+        auto next = m_projectData;
+        next.insert("clips", clips);
+        return commitEdit(next);
+    }
+    setError("Clipe não encontrado."); return false;
+}
 bool ProjectController::deleteClip(const QString &id) {
     if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
     auto clips = m_projectData.value("clips").toArray();
@@ -648,6 +688,7 @@ bool ProjectController::deleteClip(const QString &id) {
         clips.removeAt(i);
         QJsonObject changed = m_projectData;
         changed.insert("clips", clips);
+        changed.insert("warnings", missingClipWarnings(clips, changed.value("assets").toArray()));
         return commitEdit(changed);
     }
     setError("Clipe não encontrado.");
