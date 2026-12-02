@@ -196,6 +196,13 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
 }
 
 
+int ProjectController::frameStep() const {
+    const QJsonObject fps = m_projectData.value("video").toObject().value("fps").toObject();
+    const int num = fps.value("num").toInt(30);
+    const int den = fps.value("den").toInt(1);
+    if (num < 1 || den < 1) return 30;
+    return std::max(1, (num + den / 2) / den);
+}
 void ProjectController::showState(const QJsonObject &state) {
     m_projectData = state;
     m_title = state.value("title").toString();
