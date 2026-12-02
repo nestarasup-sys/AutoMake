@@ -21,20 +21,21 @@
 
 | Validação | Resultado confirmado | Evidência |
 | --- | --- | --- |
-| Testes Python do importador, relink e catálogo | CI concluído com sucesso | [Workflow Python](https://github.com/nestarasup-sys/AutoMake/actions) |
+| Testes Python do importador, relink e catálogo | **30 testes aprovados** na suíte, Python 3.11/3.13 em Windows/Linux | [Workflow Python](https://github.com/nestarasup-sys/AutoMake/actions) |
 | Compilação C++20/Qt6/MSVC Windows | Sucesso; smoke de inicialização QML e pacote portátil | [Execução 46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) |
 | Checkout MLT e libopenshot (prova inicial) | Sucesso | [Execução 46832724386](https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386) |
 | Baixar **21 fontes** por SHA e empacotar em quatro grupos | **Sucesso**, todos os grupos com artefatos ZIP temporários | [Execução 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139) |
-| Teste real de render MLT Windows | **Sucesso:** executou `melt.exe` oficial, gerou vídeo MP4 de cor sólida | [Execução 46834362739](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834362739) |
+| Render básico MLT Windows | **Sucesso:** `melt.exe` gerou MP4 de cor sólida | [Execução 46834362739](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834362739) |
+| Render MLT multifaixa com áudio | **Sucesso:** 2 faixas de vídeo + WAV sintetizado, export MP4 com trilhas de vídeo/áudio verificadas | [Execução 46834728409](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409) |
 
-Artefatos do catálogo: `AutoMake-deps-core` (~55 MB), `AutoMake-deps-media` (~6 MB), `AutoMake-deps-graphics` (~344 MB), `AutoMake-deps-ai` (~84 MB), expiram aproximadamente em **09/12/2026**. São **fontes upstream**, não bibliotecas compiladas nem integradas ao executável. A execução MLT publica `AutoMake-MLT-primeiro-MP4`, também temporário. Não redistribuir binário Shotcut sem avaliação jurídica.
+Artefatos do catálogo: `AutoMake-deps-core` (~55 MB), `AutoMake-deps-media` (~6 MB), `AutoMake-deps-graphics` (~344 MB), `AutoMake-deps-ai` (~84 MB), expiram aproximadamente em **09/12/2026**. São **fontes upstream**, não bibliotecas compiladas nem integradas ao executável. As execuções MLT publicam `AutoMake-MLT-primeiro-MP4` e `AutoMake-MLT-prova-3faixas` (inclui XML e WAV), também temporários. Não redistribuir binário Shotcut sem avaliação jurídica.
 
-O MLT usado nessa prova veio do **runtime Shotcut v26.11.15** (pacote Windows oficial com checksum SHA-256 conferido), e foi executado **separadamente** do AutoMake. **O MLT ainda não foi linkado ao aplicativo C++/Qt.**
+O MLT usado nessas provas veio do **runtime Shotcut v26.11.15** (pacote Windows oficial com checksum SHA-256 conferido), e foi executado **separadamente** do AutoMake. **O MLT ainda não foi linkado ao aplicativo C++/Qt.**
 
 ## Ainda não implementado
 
 - Player/preview real dentro do AutoMake, integração MLT/libopenshot e exportação pelo editor.
-- Composição de 2 ou mais faixas + narração sincronizada no AutoMake. A prova MLT gerou somente cor sólida sem áudio.
+- Composição de 2 ou mais faixas e narração sincronizada **no AutoMake**. Prova externa MLT de três faixas e áudio já passou, mas ainda não está integrada ao aplicativo.
 - Timeline interativa drag-and-drop, corte, trim, undo/redo, autosave e recuperação.
 - SQLite, thumbnails, indexação inteligente, cache de proxies e relink por UI.
 - Animações completas 2D/3D, presets, TTS local, legendas automáticas e reconhecimento de fala integrado.
@@ -44,7 +45,7 @@ O MLT usado nessa prova veio do **runtime Shotcut v26.11.15** (pacote Windows of
 ## Próxima ação exata — orientações para novo chat
 
 1. Leia [AGENTS.md](../AGENTS.md) + [CONTEXTO_SUCESSAO.md](../handoff/CONTEXTO_SUCESSAO.md).
-2. Faça prova MLT **com dois vídeos e uma faixa de áudio**, verifique perfil, duração, frames e codecs. Use uma referência externa segura ou compile MLT no Windows; **não** copiar a UI do Shotcut.
+2. A prova externa MLT com duas faixas de vídeo + WAV passou. Agora valide duração/frames e qualidade visual com ffprobe e componha mídia real de exemplo; **não** copie a UI do Shotcut.
 3. Criar um `VideoEngineAdapter` C++ com preview/seek e export para primeiro clipe; integrar ao Qt.
 4. Implementar modelo de timeline editável persistente e conectar JSON importado.
 5. Testar em GitHub Actions Windows, registrar link e atualizar este arquivo, handoff e issue correspondente.
