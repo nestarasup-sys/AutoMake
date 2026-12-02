@@ -1,5 +1,19 @@
 # AutoMake
 
+## NOVO PLANO EXECUTIVO — 02/12/2026
+
+**Meta de verdade:** baixar AutoMake no Windows 11, importar roteiro JSON, relinkar mídia, editar timeline, assistir com áudio e exportar MP4, sem comandos técnicos.
+
+- [Plano de entrega até v1.0](docs/PLANO_ENTREGA_AUTOMAKE.md)
+- [GitHub/ChatGPT: pesquisa e uso](docs/GITHUB_E_CHATGPT_PARA_AUTOMAKE.md)
+- [Gates de aceite](planning/marcos.json); [CI de saúde 46842363475](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842363475): 6/23 com evidência; release 1.0 BLOQUEADA
+- [52 testes Python aprovados](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842363365), em Windows e Linux
+- [Licença MIT própria](LICENSE) e [decisão técnica](docs/ADR-001-ARQUITETURA-E-LICENCA.md); dependências externas mantêm próprias licenças
+- Issues: [#7 playback](https://github.com/nestarasup-sys/AutoMake/issues/7), [#8 relink Qt](https://github.com/nestarasup-sys/AutoMake/issues/8), [#9 documentário real](https://github.com/nestarasup-sys/AutoMake/issues/9), [#10 pacote Windows](https://github.com/nestarasup-sys/AutoMake/issues/10) e [#11 export 1080p](https://github.com/nestarasup-sys/AutoMake/issues/11).
+
+**Prioridade P0 imediatamente a seguir:** playback contínuo com áudio sincronizado e seek rápido. Fazer uma issue/entrega por vez, provar com CI Windows e teste manual da interface. Não declarar software pronto só com protótipo e vídeo sintético.
+
+
 Editor de vídeo automatizado por instruções JSON, com projeto editável e foco inicial em **Windows 11 / AMD Ryzen + Radeon**.
 
 > **Status atual: protótipo em desenvolvimento.** A UI Qt/C++ já compila, e **exportação MP4 experimental pelo próprio AutoMake.exe foi comprovada no CI Windows** com áudio e vídeo. Agora há preview por quadro, título básico no MLT e arrasto horizontal implementado na timeline. Reprodução contínua, animações avançadas e 3D ainda faltam; o arrasto requer teste manual.
@@ -55,7 +69,7 @@ Veja [ROADMAP](docs/ROADMAP.md) e [STATUS](docs/STATUS.md).
 
 ## Licença
 
-Repositório público, **sem licença de reutilização concedida neste momento**. As dependências (Qt, FFmpeg, libopenshot, Blender, vozes) terão licenças analisadas antes da distribuição de binários.
+Código original sob [licença MIT](LICENSE). As dependências (Qt, FFmpeg, libopenshot, Blender, vozes) terão licenças analisadas antes da distribuição de binários.
 
 ## Reconectar mídias ausentes (CLI de referência)
 

@@ -1,5 +1,19 @@
 # CONTEXTO DE SUCESSÃO — Projeto Editor AutoMake
 
+## NOVO PLANO EXECUTIVO — 02/12/2026
+
+**Meta de verdade:** baixar AutoMake no Windows 11, importar roteiro JSON, relinkar mídia, editar timeline, assistir com áudio e exportar MP4, sem comandos técnicos.
+
+- [Plano de entrega até v1.0](../docs/PLANO_ENTREGA_AUTOMAKE.md)
+- [GitHub/ChatGPT: pesquisa e uso](../docs/GITHUB_E_CHATGPT_PARA_AUTOMAKE.md)
+- [Gates de aceite](../planning/marcos.json); [CI de saúde 46842363475](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842363475): 6/23 com evidência; release 1.0 BLOQUEADA
+- [52 testes Python aprovados](https://github.com/nestarasup-sys/AutoMake/actions/runs/46842363365), em Windows e Linux
+- [Licença MIT própria](../LICENSE) e [decisão técnica](../docs/ADR-001-ARQUITETURA-E-LICENCA.md); dependências externas mantêm próprias licenças
+- Issues: [#7 playback](https://github.com/nestarasup-sys/AutoMake/issues/7), [#8 relink Qt](https://github.com/nestarasup-sys/AutoMake/issues/8), [#9 documentário real](https://github.com/nestarasup-sys/AutoMake/issues/9), [#10 pacote Windows](https://github.com/nestarasup-sys/AutoMake/issues/10) e [#11 export 1080p](https://github.com/nestarasup-sys/AutoMake/issues/11).
+
+**Prioridade P0 imediatamente a seguir:** playback contínuo com áudio sincronizado e seek rápido. Fazer uma issue/entrega por vez, provar com CI Windows e teste manual da interface. Não declarar software pronto só com protótipo e vídeo sintético.
+
+
 **Objetivo deste arquivo:** permitir que outro chat/agente retome o desenvolvimento imediatamente, sem depender do histórico da conversa. É a fonte de continuidade; consulte também o código e o CI, que têm precedência sobre afirmações históricas. **Atualizado em 02/12/2026.**
 
 ## CONTEXTO ATUAL VALIDADO — 02/12/2026 (ler primeiro)

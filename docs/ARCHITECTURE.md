@@ -44,7 +44,7 @@ AutoMake
  └── JobQueue                # tarefas longas sem bloquear a UI
 ```
 
-Os únicos componentes parcialmente implementados hoje são a interface, importação e resolução de mídias. Os demais estão planejados.
+Os componentes parcialmente implementados incluem interface, importação, resolução de mídias, edição básica, preview por PNG e export MP4 por processo MLT. Reprodução contínua com áudio e distribuição legal do runtime ainda faltam.
 
 ## Dois tipos diferentes de JSON
 
