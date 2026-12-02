@@ -1,0 +1,39 @@
+name: Gates de entrega do produto
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'planning/**'
+      - 'tools/release_health.py'
+      - 'tests/test_release_health.py'
+      - '.github/workflows/project-health.yml'
+  pull_request:
+    paths:
+      - 'planning/**'
+      - 'tools/release_health.py'
+      - 'tests/test_release_health.py'
+      - '.github/workflows/project-health.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Testar integridade do plano
+        run: python -m unittest discover -s tests -p test_release_health.py -v
+      - name: Mostrar gates objetivos
+        run: python tools/release_health.py --json-out dist/product-health.json --github-summary
+      - name: Guardar relatório no histórico do CI
+        uses: actions/upload-artifact@v4
+        with:
+          name: automake-product-health
+          path: dist/product-health.json
+          retention-days: 30

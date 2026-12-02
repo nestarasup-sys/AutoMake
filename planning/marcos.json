@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-02",
+  "target": "AutoMake 1.0 Windows 11 x64: importar JSON, editar multifaixa, reproduzir com áudio e exportar MP4 offline",
+  "policy": "Cada gate concluído exige evidence em GitHub Actions e/ou procedimento manual registrado. Sem marcar fases como prontas pela contagem de arquivos.",
+  "phases": [
+    {
+      "id": "F0",
+      "title": "Fundação verificável",
+      "release": "prototipo",
+      "gates": [
+        {
+          "id": "qt_windows_ci",
+          "title": "Qt/C++ compila e abre em teste automatizado Windows",
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46840426498"
+        },
+        {
+          "id": "json_import",
+          "title": "Roteiro importa, salva e preserva placeholders",
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465"
+        },
+        {
+          "id": "export_mp4",
+          "title": "AutoMake.exe exporta vídeo e áudio a partir de projeto",
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465"
+        }
+      ]
+    },
+    {
+      "id": "F1",
+      "title": "Alpha com edição e reprodução",
+      "release": "v0.3-alpha",
+      "gates": [
+        {
+          "id": "move_undo_save",
+          "title": "Mover clipe, desfazer/refazer e reabrir projeto",
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603"
+        },
+        {
+          "id": "seek_frame",
+          "title": "Buscar e visualizar quadros diferentes do projeto",
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46839275588"
+        },
+        {
+          "id": "play_audio_video",
+          "title": "Play/pause e seek com áudio sincronizado dentro do Qt",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "mouse_edit_confirmed",
+          "title": "Arrasto, seleção, corte pela borda e troca de faixa validados manualmente",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "long_preview",
+          "title": "Prévia estável de vídeo com no mínimo 3 minutos",
+          "done": false,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "Primeiro MVP utilizável",
+      "release": "v0.5-mvp",
+      "gates": [
+        {
+          "id": "narration_text",
+          "title": "Importação e render inicial de narração e texto por JSON",
+          "done": true,
+          "evidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465"
+        },
+        {
+          "id": "relink_gui",
+          "title": "Reconexão manual de mídia ausente na interface sem mudar clipes",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "1080p_2460",
+          "title": "Exportação H.264/AAC 1080p em 24/30/60 fps validada",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "project_round_trip",
+          "title": "Importar, editar, fechar, abrir e exportar no mesmo projeto com GUI",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "doc3min",
+          "title": "Documentário de 3 minutos produzido de ponta a ponta pelo GUI",
+          "done": false,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "title": "Beta Windows distribuível",
+      "release": "v0.9-beta",
+      "gates": [
+        {
+          "id": "bundled_runtime",
+          "title": "ZIP abre e exporta em Windows 11 limpo sem melt.exe separado",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "third_party_licenses",
+          "title": "Licenças, avisos e codecs auditados na distribuição",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "amd_cpu_fallback",
+          "title": "Testado em Ryzen/Radeon real, com fallback CPU seguro",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "backup_recovery",
+          "title": "Backup e recuperação de projeto verificáveis",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "beta_release",
+          "title": "Pre-release com ZIP portátil, SHA-256 e guia publicada",
+          "done": false,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "title": "Versão estável 1.0",
+      "release": "v1.0.0",
+      "gates": [
+        {
+          "id": "long_stress",
+          "title": "Teste de vídeo real com 20 minutos e múltiplas faixas",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "installer",
+          "title": "Instalador Windows ou pacote portátil definitivo com teste limpo",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "migration_compat",
+          "title": "Compatibilidade/migração do formato de projeto documentadas e testadas",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "user_guide",
+          "title": "Guia do usuário e solução de problemas concluídos",
+          "done": false,
+          "evidence": null
+        },
+        {
+          "id": "tagged_release",
+          "title": "GitHub Release v1.0.0 com binário, fontes, licenças e checksum",
+          "done": false,
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}
