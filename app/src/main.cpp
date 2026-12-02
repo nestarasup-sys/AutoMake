@@ -15,6 +15,37 @@ int main(int argc, char **argv) {
     // Modo de integração CI: conversão projeto JSON -> XML MLT -> export MP4 real.
     // Sem janela QML, sem shell e com timeout; pode ser usado com projetos locais.
     const auto args = app.arguments();
+    const int editCli = args.indexOf("--edit-smoke");
+    if (editCli != -1) {
+        if (args.size() != editCli + 4) return 11;
+        ProjectController editor;
+        const QString file = args.at(editCli + 1);
+        const QString clipId = args.at(editCli + 2);
+        bool okNumber = false;
+        const int delta = args.at(editCli + 3).toInt(&okNumber);
+        if (!okNumber || !editor.openProject(file)) return 12;
+        int original = -1;
+        for (const auto &c : editor.clips()) {
+            const auto clip = c.toMap();
+            if (clip.value("id").toString() == clipId)
+                original = clip.value("timelineStartFrame").toInt();
+        }
+        if (original < 0 || !editor.shiftClip(clipId, delta)) return 13;
+        if (!editor.canUndo() || !editor.undoEdit() || !editor.canRedo()
+            || !editor.redoEdit()) return 14;
+        ProjectController reloaded;
+        if (!reloaded.openProject(file)) return 15;
+        for (const auto &c : reloaded.clips()) {
+            const auto clip = c.toMap();
+            if (clip.value("id").toString() == clipId) {
+                if (clip.value("timelineStartFrame").toInt() != original + delta)
+                    return 16;
+                qInfo() << "Edição gravada e reaberta:" << clipId << original << "->" << original + delta;
+                return 0;
+            }
+        }
+        return 17;
+    }
     const int cli = args.indexOf("--render-project");
     if (cli != -1) {
         if (args.size() != cli + 4) {
