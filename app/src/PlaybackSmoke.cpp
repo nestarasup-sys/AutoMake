@@ -9,6 +9,7 @@
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QMediaDevices>
+#include <QAudioDevice>
 
 // Exercise actual decoded video frames and audio buffers, not merely stream metadata.
 int playbackSmoke(QGuiApplication &app, const QString &project, const QString &melt) {
