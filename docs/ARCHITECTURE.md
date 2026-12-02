@@ -16,7 +16,7 @@ Não escrever todo o pipeline de vídeo do zero, nem fazer fork completo da inte
 | --- | --- |
 | Aplicativo | C++20, Qt 6/QML/Qt Quick |
 | Desktop | Windows 11 Pro x64; Ryzen/Radeon |
-| Motor de vídeo | **libopenshot** como candidato a testar; **MLT** plano B |
+| Motor de vídeo | **MLT v7.42.0** como primeira prova; **libopenshot v1.1.1** como concorrente |
 | FFmpeg | Metadados, proxies, composição/encoder conforme motor escolhido |
 | Banco local | SQLite para catálogo e projetos recentes (futuro) |
 | JSON | Contrato versionado `schemaVersion: 1.0.0`; `JSON Schema 2020-12` ainda incompleto |
@@ -75,7 +75,7 @@ Usar número inteiro de frames e FPS racional, por exemplo `{"num":30000,"den":1
 ## Etapas de implementação
 
 1. **Validar Qt no Windows:** compilar protótipo e corrigir build/QML.
-2. **Provar motor de vídeo:** libopenshot; se não atingir qualidade, testar MLT.
+2. **Provar motor de vídeo:** MLT; se não atingir qualidade, testar libopenshot.
 3. **Timeline editável:** cortar/mover/selecionar, undo/redo, projeto salvo.
 4. **Importação madura:** schema completo, mídia local, indexador, relink na UI.
 5. **Animações:** keyframes 2D, presets, gráficos, textos.
@@ -103,3 +103,7 @@ Usar número inteiro de frames e FPS racional, por exemplo `{"num":30000,"den":1
 - [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12)
 
 Documentação detalhada e decisões do produto também estão no Drive, na pasta `Projeto Editor AutoMake/01_Documentacao`. Este arquivo resume a arquitetura dentro do repositório.
+
+## Fonte de verdade para dependências
+
+A seleção de componentes da comunidade é controlada em [dependencies.lock.json](../deps/dependencies.lock.json), incluindo SHA e risco de licença. O download de fontes ocorre em grupos via GitHub Actions e não equivale a integração, build nem distribuição. Leia [DEPENDENCIAS-E-REUSO.md](DEPENDENCIAS-E-REUSO.md) antes de incorporar qualquer componente.
