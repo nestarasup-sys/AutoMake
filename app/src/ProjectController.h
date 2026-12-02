@@ -7,6 +7,7 @@
 class ProjectController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString title READ title NOTIFY projectChanged)
+    Q_PROPERTY(QString projectPath READ projectPath NOTIFY projectChanged)
     Q_PROPERTY(QVariantList clips READ clips NOTIFY projectChanged)
     Q_PROPERTY(QStringList warnings READ warnings NOTIFY projectChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -14,6 +15,7 @@ class ProjectController final : public QObject {
 public:
     explicit ProjectController(QObject *parent = nullptr);
     QString title() const { return m_title; }
+    QString projectPath() const { return m_projectPath; }
     QVariantList clips() const { return m_clips; }
     QStringList warnings() const { return m_warnings; }
     QString error() const { return m_error; }
@@ -30,6 +32,7 @@ private:
     void setError(const QString &error);
     bool loadProject(const QString &filePath);
     QString m_title;
+    QString m_projectPath;
     QVariantList m_clips;
     QStringList m_warnings;
     QString m_error;
