@@ -10,7 +10,16 @@
 
 **SUCESSÃO E GOVERNANÇA CRIADAS:** `AGENTS.md`, este arquivo e [docs/DEPENDENCIAS-E-REUSO.md](../docs/DEPENDENCIAS-E-REUSO.md), além do gerenciador `tools/manage_dependencies.py`, testes de catálogo, workflow de download em quatro grupos e smoke de render MLT Windows.
 
-**PRÓXIMA TAREFA CONCRETA:** prova MLT com dois vídeos + áudio, sincronismo e tempo em frames; depois `VideoEngineAdapter` para integrar MLT ao aplicativo Qt e começar timeline real. A licença de cada componente deve ser auditada antes de redistribuição. **Não declarar as 21 bibliotecas integradas; somente as fontes foram baixadas e verificadas.**
+**PRÓXIMA TAREFA CONCRETA:** a prova MLT com duas faixas e áudio passou externamente. Implementar `VideoEngineAdapter`, preview/seek/export integrados no Qt e timeline real, com verificação adicional de duração e FPS. A licença de cada componente deve ser auditada antes de redistribuição. **Não declarar as 21 bibliotecas integradas; somente as fontes foram baixadas e verificadas.**
+
+### Fechamento técnico da rodada (confirmado no CI)
+
+- **21/21 fontes automáticas baixadas e empacotadas com sucesso** na [execução 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139): quatro pacotes, `core` 55 MB, `media` 6 MB, `graphics` 344 MB e `ai` 84 MB, temporários até 09/12/2026; 22º item **Blender** está intencionalmente fora do download automático.
+- **30 testes Python aprovados** no GitHub Actions (Python 3.11 e 3.13, Linux e Windows), incluindo importador, relink, catálogo e gerador da fixture MLT.
+- **Primeiro MP4 básico MLT** e **segundo MP4 multifaixa MLT** aprovados via runtime oficial Shotcut/MLT no Windows: [run 46834362739](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834362739) e [run 46834728409](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834728409). Segundo arquivo tem duas faixas visuais e uma trilha WAV sintetizada, com verificações de container; artefato `AutoMake-MLT-prova-3faixas` temporário até 09/12/2026.
+- A prova é via **`melt.exe` externo**, ainda **não** conecta MLT ao Qt nem gera vídeo diretamente pela timeline AutoMake.
+- Código da fixture: `tools/generate_mlt_fixture.py`; testes: `tests/test_mlt_fixture.py`; documento: `docs/MLT_POC.md`; issue principal do backend: `#2`.
+- **PRÓXIMA TAREFA CONCRETA ATUALIZADA:** desenvolver `VideoEngineAdapter` e integração inicial do MLT no aplicativo Qt (preview, posição em frames, áudio, export), preservando formato JSON próprio; testar com CI Windows. Depois adicionar controles de timeline, seleção e undo/redo. Não gastar mais tempo clonando bibliotecas sem integrar.
 
 ## PROMPT PARA O PRÓXIMO CHAT (COPIAR E COLAR)
 
@@ -18,7 +27,7 @@
 >
 > **Primeiro leia `AGENTS.md` e `handoff/CONTEXTO_SUCESSAO.md` na branch `main`.** Depois leia `docs/STATUS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DEPENDENCIAS-E-REUSO.md` e `deps/dependencies.lock.json`. Verifique commits, issues e execuções do GitHub Actions em tempo real. Não afirme que algo funciona apenas porque está documentado.
 >
-> Continue diretamente a **próxima tarefa técnica inacabada**, sem refazer arquitetura ou repetir perguntas respondidas: consolidar os downloads de fontes gratuitas por manifest, validar o CI, compilar/provar MLT com preview/seek/export real (libopenshot como concorrente), integrar `VideoEngineAdapter` ao aplicativo Qt, construir timeline editável e preservar importação JSON e placeholders. Faça commits/testes, atualize status e este arquivo, apresente os resultados e sugira próximos passos. **Não trabalhe em segundo plano nem prometa que continuará após a resposta.**
+> Continue diretamente a **próxima tarefa técnica inacabada**, sem refazer arquitetura ou repetir perguntas respondidas: os 21 downloads e um render MLT externo multifaixa já foram validados. Agora desenvolva `VideoEngineAdapter` e conecte MLT ao aplicativo Qt com preview/seek/export, construa timeline editável e preserve a importação JSON e placeholders; libopenshot permanece concorrente. Faça commits/testes, atualize status e este arquivo, apresente os resultados e sugira próximos passos. **Não trabalhe em segundo plano nem prometa que continuará após a resposta.**
 >
 > Trabalhe em português brasileiro. Seu código e documentação são públicos: não exponha segredos, credenciais nem dados pessoais. Observe licenças de cada dependência.
 
