@@ -12,6 +12,10 @@ on:
       - '.github/workflows/qt-windows.yml'
   workflow_dispatch:
 
+concurrency:
+  group: automake-qt-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     name: Qt 6 / MSVC 2022
