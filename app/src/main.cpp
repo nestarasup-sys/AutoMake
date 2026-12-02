@@ -271,6 +271,38 @@ int main(int argc, char **argv) {
         qInfo() << "Avisos de clipes excluídos e fade de título aparado permanecem consistentes.";
         return 0;
     }
+    const int measureGainCli = args.indexOf("--measure-audio-gain");
+    if (measureGainCli != -1) {
+        if (args.size() != measureGainCli + 4) return 154;
+        bool ok = false;
+        const double expected = args.at(measureGainCli+3).toDouble(&ok);
+        if (!ok || expected < -60 || expected > 12) return 155;
+        return measureAudioGain(app, args.at(measureGainCli+1), args.at(measureGainCli+2), expected);
+    }
+    const int gainCli = args.indexOf("--audio-gain-smoke");
+    if (gainCli != -1) {
+        if (args.size() != gainCli + 2) return 148;
+        ProjectController editor;
+        if (!editor.openProject(args.at(gainCli+1))) return 149;
+        const auto before = editor.clips();
+        if (editor.setClipGain("background", -12) || editor.setClipGain("voice", 13)
+            || editor.clips() != before || !editor.setClipGain("voice", -12)) return 150;
+        const auto after = editor.clips();
+        bool valid = false;
+        for (qsizetype i = 0; i < before.size(); ++i) {
+            auto expected = before[i].toMap();
+            if (expected.value("id").toString() == "voice") {
+                expected["gainDb"] = -12; valid = true;
+            }
+            if (expected != after[i].toMap()) return 151;
+        }
+        if (!valid || !editor.undoEdit() || editor.clips() != before
+            || !editor.redoEdit() || editor.clips() != after) return 152;
+        ProjectController reopened;
+        if (!reopened.openProject(args.at(gainCli+1)) || reopened.clips() != after) return 153;
+        qInfo() << "Ganho -12 dB persistido com undo/redo.";
+        return 0;
+    }
     const int recoveryCli = args.indexOf("--recovery-smoke");
     if (recoveryCli != -1) {
         if (args.size() != recoveryCli + 4) return 101;

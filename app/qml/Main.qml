@@ -148,6 +148,43 @@ ApplicationWindow {
         }
     }
     Dialog {
+        id: audioGainEditor
+        title: "Volume do clipe de áudio"
+        modal: true
+        width: Math.min(window.width - 40, 420)
+        anchors.centerIn: parent
+        property string clipId: ""
+        property string projectPath: ""
+        function editClip(clip) {
+            clipId = clip.id
+            projectPath = projectController.projectPath
+            audioGain.value = clip.gainDb || 0
+            audioGainError.text = ""
+            open()
+        }
+        contentItem: ColumnLayout {
+            spacing: 10
+            Label { text: "Ganho aplicado ao vídeo exportado"; color: foreground; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Slider { id: audioGain; from: -60; to: 12; stepSize: 1; Layout.fillWidth: true }
+            Label { text: Math.round(audioGain.value) + " dB"; color: foreground }
+            Label { text: "0 dB = nível original. Aumentos podem causar distorção."; wrapMode: Text.WordWrap; Layout.fillWidth: true; color: foreground }
+            Label { id: audioGainError; color: "#e69e49"; wrapMode: Text.WordWrap; Layout.fillWidth: true; visible: text.length > 0 }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button { text: "Original"; onClicked: audioGain.value = 0 }
+                Button { text: "Cancelar"; onClicked: audioGainEditor.close() }
+                Button {
+                    text: "Aplicar"
+                    onClicked: {
+                        if (audioGainEditor.projectPath !== projectController.projectPath) { audioGainEditor.close(); return }
+                        if (projectController.setClipGain(audioGainEditor.clipId, Math.round(audioGain.value))) audioGainEditor.close()
+                        else audioGainError.text = projectController.error
+                    }
+                }
+            }
+        }
+    }
+    Dialog {
         id: titleEditor
         title: "Editar título da montagem"
         modal: true
@@ -477,6 +514,11 @@ ApplicationWindow {
                             Button {
                                 text: "+ 1s"
                                 onClicked: window.tryEdit(projectController.trimClip(modelData.id, projectController.frameStep))
+                            }
+                            Button {
+                                text: "Volume " + (modelData.gainDb || 0) + " dB"
+                                visible: modelData.type === "audio"
+                                onClicked: audioGainEditor.editClip(modelData)
                             }
                             Button {
                                 text: "Editar título"
