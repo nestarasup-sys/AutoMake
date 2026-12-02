@@ -30,6 +30,11 @@ int main(int argc, char **argv) {
             std::fflush(stderr);
         });
     }
+    const int longPlaybackCli = args.indexOf("--playback-long");
+    if (longPlaybackCli != -1) {
+        if (args.size() != longPlaybackCli + 3) return 109;
+        return longPlaybackSmoke(app, args.at(longPlaybackCli+1), args.at(longPlaybackCli+2));
+    }
     const int playbackCli = args.indexOf("--playback-smoke");
     if (playbackCli != -1) {
         if (args.size() != playbackCli + 3) return 49;

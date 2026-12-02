@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/documentary-probe.yml'
+  pull_request:
+    paths:
+      - 'app/src/PlaybackSmoke.*'
+      - '.github/workflows/documentary-probe.yml'
   workflow_dispatch:
 
 permissions:
@@ -104,6 +108,19 @@ jobs:
           "Render wall time: $($watch.Elapsed.TotalSeconds) seconds"
           python tools/verify_documentary_export.py --ffprobe $probe --video $mp4 --expected out/demo/expected.json --report out/export-report.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Reproduzir montagem por 180 segundos completos
+        if: matrix.seconds == 180
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+          QT_MEDIA_BACKEND: ffmpeg
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project/project.automake.json"
+          python tools/run_gui_program.py --timeout 560 $exe --playback-long $project $melt
+          if ($LASTEXITCODE -ne 0) { throw "Prévia longa falhou: $LASTEXITCODE" }
       - name: Publicar evidências
         uses: actions/upload-artifact@v4
         with:

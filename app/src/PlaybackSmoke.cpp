@@ -88,3 +88,93 @@ int playbackSmoke(QGuiApplication &app, const QString &project, const QString &m
     if (!proxy.prepare(project, melt)) return 50;
     return app.exec();
 }
+
+/* Continuous 180-second reference playback with actual decoded data.
+ * Audio buffers on a headless runner are not evidence of audible playback.
+ */
+int longPlaybackSmoke(QGuiApplication &app, const QString &project, const QString &melt) {
+    QVideoSink sink;
+    QAudioBufferOutput audioBuffers;
+    PreviewProxyService proxy;
+    auto *player = proxy.player();
+    if (QMediaDevices::audioOutputs().isEmpty()) player->setAudioOutput(nullptr);
+    else if (player->audioOutput()) player->audioOutput()->setMuted(true);
+    player->setAudioBufferOutput(&audioBuffers);
+    proxy.attachVideoSink(&sink);
+    int videoCount = 0, audioCount = 0;
+    qint64 totalAudioUs = 0, lastVideoEndUs = -1, lastAudioEndUs = -1, maxPosition = 0;
+    QElapsedTimer playbackElapsed;
+    bool started = false;
+    bool reachedEnd = false;
+    QObject::connect(&sink, &QVideoSink::videoFrameChanged, &app, [&](const QVideoFrame &frame) {
+        if (!frame.isValid()) return;
+        ++videoCount;
+        lastVideoEndUs = qMax(lastVideoEndUs, frame.endTime());
+    });
+    QObject::connect(&audioBuffers, &QAudioBufferOutput::audioBufferReceived, &app,
+        [&](const QAudioBuffer &buffer) {
+            if (!buffer.isValid() || buffer.byteCount() <= 0) return;
+            ++audioCount;
+            totalAudioUs += buffer.duration();
+            if (buffer.startTime() >= 0)
+                lastAudioEndUs = qMax(lastAudioEndUs, buffer.startTime() + buffer.duration());
+        });
+    QObject::connect(player, &QMediaPlayer::positionChanged, &app, [&](qint64 ms) {
+        maxPosition = qMax(maxPosition, ms);
+    });
+    QObject::connect(&proxy, &PreviewProxyService::failed, &app, [&](const QString &reason) {
+        qCritical() << "Prévia longa falhou:" << reason; app.exit(111);
+    });
+    QObject::connect(player, &QMediaPlayer::errorOccurred, &app,
+        [&](QMediaPlayer::Error, const QString &reason) {
+            qCritical() << "Decodificação longa falhou:" << reason; app.exit(112);
+        });
+    QObject::connect(&proxy, &PreviewProxyService::prepared, &app, [&](const QString &path) {
+        qInfo() << "Proxy longo preparado" << path;
+        proxy.play();
+    });
+    QObject::connect(player, &QMediaPlayer::playbackStateChanged, &app, [&](QMediaPlayer::PlaybackState state) {
+        if (state == QMediaPlayer::PlayingState && !started) {
+            started = true;
+            playbackElapsed.start();
+        }
+    });
+    QObject::connect(player, &QMediaPlayer::mediaStatusChanged, &app, [&](QMediaPlayer::MediaStatus state) {
+        if ((state == QMediaPlayer::LoadedMedia || state == QMediaPlayer::BufferedMedia)
+            && !started && proxy.ready()) proxy.play();
+        if (state != QMediaPlayer::EndOfMedia || reachedEnd) return;
+        reachedEnd = true;
+        QTimer::singleShot(200, &app, [&]() {
+            const qint64 wallMs = started ? playbackElapsed.elapsed() : 0;
+            qInfo() << "Long playback summary: durationMs" << player->duration()
+                    << "maxPositionMs" << maxPosition << "wallMs" << wallMs
+                    << "videoFrames" << videoCount << "audioBuffers" << audioCount
+                    << "audioDecodedUs" << totalAudioUs
+                    << "lastVideoEndUs" << lastVideoEndUs << "lastAudioEndUs" << lastAudioEndUs;
+            // Fixture: 180 s / 30 fps = 5400 frames. Allow some headless display drops,
+            // but require actual decoding throughout nearly the whole timeline.
+            const bool valid = player->hasVideo() && player->hasAudio()
+                && player->duration() >= 179000 && player->duration() <= 181000
+                && maxPosition >= 179000 && wallMs >= 175000 && wallMs <= 240000
+                && videoCount >= 4320 && audioCount > 100 && totalAudioUs >= 171000000
+                && (lastVideoEndUs < 0 || lastVideoEndUs >= 178000000)
+                && (lastAudioEndUs < 0 || lastAudioEndUs >= 178000000);
+            if (!valid) { qCritical() << "Prévia longa não cumpriu os critérios."; app.exit(113); return; }
+            qInfo() << "Playback longo aprovado: 180 segundos completos.";
+            proxy.invalidate();
+            app.exit(0);
+        });
+    });
+    QTimer progress;
+    progress.setInterval(10000);
+    QObject::connect(&progress, &QTimer::timeout, &app, [&]() {
+        qInfo() << "Long playback progress" << maxPosition << videoCount << audioCount << proxy.status();
+    });
+    progress.start();
+    QTimer::singleShot(540000, &app, [&]() {
+        qCritical() << "Timeout preview longo:" << maxPosition << videoCount << audioCount << proxy.status();
+        app.exit(114);
+    });
+    if (!proxy.prepare(project, melt)) return 110;
+    return app.exec();
+}
