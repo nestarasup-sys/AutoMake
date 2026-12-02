@@ -2,12 +2,20 @@
 
 **Objetivo deste arquivo:** permitir que outro chat/agente retome o desenvolvimento imediatamente, sem depender do histórico da conversa. É a fonte de continuidade; consulte também o código e o CI, que têm precedência sobre afirmações históricas. **Atualizado em 02/12/2026.**
 
+## ATUALIZAÇÃO DE SUCESSÃO MAIS RECENTE — TIMELINE BÁSICA APROVADA
+
+**EDIÇÃO BÁSICA CONFIRMADA EM CI WINDOWS:** [execução 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603) passou. `AutoMake.exe --edit-smoke` moveu o clipe "overlay" de frame 30 para 25, desfez, refez, reabriu o projeto e comprovou o valor persistido; na mesma execução, `--render-project` exportou MP4 com **90 quadros, 3,008 segundos e vídeo+áudio**. Também passou o smoke de UI e empacotamento da [execução Qt 46837305710](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837305710).
+
+A edição QML possui mover início ±1s, aparar fim ±1s, excluir, desfazer e refazer com salvamento atômico `QSaveFile`. Ainda faltam drag-and-drop, transições, preview e render de textos/gráficos/3D. **36 testes Python passaram** em Windows/Linux no [CI 46836799622](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836799622).
+
+**PRÓXIMA TAREFA IMEDIATA:** integrar player de preview e seeking por frame; depois implementar seleção visual e drag-and-drop de clipes preservando a estrutura JSON e undo/redo. Corrigir texto, gráficos e 3D no render por camadas de animação/presets. Para referência, o exportador funcional está em `app/src/VideoEngineAdapter.cpp` e `MltProjectWriter.cpp`.
+
 ## ATUALIZAÇÃO RECENTE — RENDER PELO APP (02/12/2026)
 
 - **Primeiro MP4 exportado pelo AutoMake.exe, não apenas pelo melt externo:** [GitHub Actions 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) passou. O C++/Qt converte projeto JSON para XML MLT, executa `melt.exe` por `QProcess` e gera vídeo+áudio, 90 frames e duração 3,008s verificados por FFprobe.
 - Código: `app/src/MltProjectWriter.{h,cpp}`, `app/src/VideoEngineAdapter.{h,cpp}`; QML tem configuração de executável MLT e botão de exportação experimental; CLI `--render-project <projeto> <saida.mp4> <melt.exe>`.
 - **Não é ainda um editor pronto:** sem player de preview contínuo, efeitos 2D/3D complexos, textos/gráficos renderizados, timeline drag/drop. Exportador atual só aceita vídeo/imagem/áudio, recusa outros tipos explicitamente e exige runtime MLT confiável instalado/separado.
-- Novo código de edição básica: `ProjectController` agora suporta mover início/aparar duração/excluir/undo/redo com salvamento JSON atômico, botões QML. Teste `--edit-smoke` verifica persistência do ajuste. **A validação desse incremento deve ser conferida nas últimas execuções CI do Windows**.
+- Novo código de edição básica: `ProjectController` agora suporta mover início/aparar duração/excluir/undo/redo com salvamento JSON atômico, botões QML. Teste `--edit-smoke` verificou persistência do ajuste e passou no [CI 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603).
 - **Próxima prioridade exata:** confirmar CI de edição; corrigir falhas; desenvolver preview/seek de quadros e depois timeline visual drag/drop e texto/2D.
 
 ## ESTADO VERIFICADO MAIS RECENTE — RODADA DE 02/12/2026
