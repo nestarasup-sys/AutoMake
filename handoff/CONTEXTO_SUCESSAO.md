@@ -2,6 +2,14 @@
 
 **Objetivo deste arquivo:** permitir que outro chat/agente retome o desenvolvimento imediatamente, sem depender do histórico da conversa. É a fonte de continuidade; consulte também o código e o CI, que têm precedência sobre afirmações históricas. **Atualizado em 02/12/2026.**
 
+## ATUALIZAÇÃO RECENTE — RENDER PELO APP (02/12/2026)
+
+- **Primeiro MP4 exportado pelo AutoMake.exe, não apenas pelo melt externo:** [GitHub Actions 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) passou. O C++/Qt converte projeto JSON para XML MLT, executa `melt.exe` por `QProcess` e gera vídeo+áudio, 90 frames e duração 3,008s verificados por FFprobe.
+- Código: `app/src/MltProjectWriter.{h,cpp}`, `app/src/VideoEngineAdapter.{h,cpp}`; QML tem configuração de executável MLT e botão de exportação experimental; CLI `--render-project <projeto> <saida.mp4> <melt.exe>`.
+- **Não é ainda um editor pronto:** sem player de preview contínuo, efeitos 2D/3D complexos, textos/gráficos renderizados, timeline drag/drop. Exportador atual só aceita vídeo/imagem/áudio, recusa outros tipos explicitamente e exige runtime MLT confiável instalado/separado.
+- Novo código de edição básica: `ProjectController` agora suporta mover início/aparar duração/excluir/undo/redo com salvamento JSON atômico, botões QML. Teste `--edit-smoke` verifica persistência do ajuste. **A validação desse incremento deve ser conferida nas últimas execuções CI do Windows**.
+- **Próxima prioridade exata:** confirmar CI de edição; corrigir falhas; desenvolver preview/seek de quadros e depois timeline visual drag/drop e texto/2D.
+
 ## ESTADO VERIFICADO MAIS RECENTE — RODADA DE 02/12/2026
 
 **TODOS OS QUATRO PACOTES DE FONTE DERAM CERTO:** [GitHub Actions — execução 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139) concluiu com sucesso o checkout/verificação SHA de **21 bibliotecas**, empacotadas como `AutoMake-deps-core` (~55 MB), `AutoMake-deps-media` (~6 MB), `AutoMake-deps-graphics` (~344 MB) e `AutoMake-deps-ai` (~84 MB). Os ZIPs temporários expiram em **09/12/2026**. O Blender é o 22º item no catálogo e permanece intencionalmente fora dos downloads automáticos (código imenso; ferramenta 3D externa).
