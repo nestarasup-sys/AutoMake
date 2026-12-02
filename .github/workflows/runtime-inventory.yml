@@ -5,6 +5,8 @@ on:
     paths:
       - 'deps/runtime-windows.lock.json'
       - 'tools/audit_runtime_archive.py'
+      - 'tools/triage_runtime_inventory.py'
+      - 'tests/test_runtime_triage.py'
       - 'tests/test_runtime_inventory.py'
       - '.github/workflows/runtime-inventory.yml'
   push:
@@ -37,9 +39,15 @@ jobs:
           esac
           curl --fail --location --proto '=https' --proto-redir '=https' --max-time 300 --retry 2 "$url" -o "$RUNNER_TEMP/runtime.zip"
           python tools/audit_runtime_archive.py --archive "$RUNNER_TEMP/runtime.zip" --lock deps/runtime-windows.lock.json --report runtime-inventory.json
+      - name: Classificar candidatos à auditoria (sem aprovar distribuição)
+        run: |
+          python -m unittest discover -s tests -p test_runtime_triage.py -v
+          python tools/triage_runtime_inventory.py --inventory runtime-inventory.json --report runtime-triage.json
       - uses: actions/upload-artifact@v4
         with:
           name: AutoMake-runtime-inventory-report-only
-          path: runtime-inventory.json
+          path: |
+            runtime-inventory.json
+            runtime-triage.json
           if-no-files-found: error
           retention-days: 14
