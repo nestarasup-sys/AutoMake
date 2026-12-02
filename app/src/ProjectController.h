@@ -38,6 +38,7 @@ public:
     Q_INVOKABLE QStringList recentProjects() const;
     Q_INVOKABLE bool editTitle(const QString &id, const QString &text, int fontSize,
                                const QString &color, int fadeFrames);
+    Q_INVOKABLE bool setClipGain(const QString &id, int gainDb);
     Q_INVOKABLE bool relinkClip(const QString &id, const QString &filePath);
     Q_INVOKABLE bool moveClip(const QString &id, int startFrame, int track);
     Q_INVOKABLE bool shiftClip(const QString &id, int deltaFrames);

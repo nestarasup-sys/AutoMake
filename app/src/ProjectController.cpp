@@ -457,6 +457,27 @@ bool ProjectController::editTitle(const QString &id, const QString &text, int fo
     }
     setError("Título não encontrado."); return false;
 }
+bool ProjectController::setClipGain(const QString &id, int gainDb) {
+    if (m_projectPath.isEmpty() || gainDb < -60 || gainDb > 12) {
+        setError("Abra um projeto e escolha ganho entre -60 e +12 dB."); return false;
+    }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        auto clip = clips[i].toObject();
+        if (clip.value("id").toString() != id) continue;
+        if (clip.value("type").toString() != "audio") {
+            setError("Escolha um clipe de áudio."); return false;
+        }
+        if (clip.value("gainDb").toInt(0) == gainDb) { setError({}); return true; }
+        if (gainDb == 0) clip.remove("gainDb");
+        else clip.insert("gainDb", gainDb);
+        clips[i] = clip;
+        auto next = m_projectData;
+        next.insert("clips", clips);
+        return commitEdit(next);
+    }
+    setError("Clipe não encontrado."); return false;
+}
 bool ProjectController::relinkClip(const QString &id, const QString &filePath) {
     if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
     const QFileInfo chosen(nativePath(filePath));

@@ -310,6 +310,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "AutoMake render falhou: $LASTEXITCODE" }
           if (-not (Test-Path $output)) { throw "MP4 não foi criado" }
           if ((Get-Item $output).Length -lt 1000) { throw "MP4 vazio ou incompleto" }
+      - name: Verificar ganho de áudio do clipe no MP4 exportado
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $copy = Join-Path $env:GITHUB_WORKSPACE "out/audio-gain.json"
+          Copy-Item out/project.automake.json $copy
+          python tools/run_gui_program.py --timeout 30 $exe --audio-gain-smoke $copy
+          if ($LASTEXITCODE -ne 0) { throw "Ganho não persistiu" }
+          $output = Join-Path $env:GITHUB_WORKSPACE "out/audio-gain.mp4"
+          python tools/run_gui_program.py --timeout 180 $exe --render-project $copy $output $melt
+          if ($LASTEXITCODE -ne 0) { throw "Export com ganho falhou" }
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
+          if (-not $ffmpeg) { throw "FFmpeg do runner não encontrado" }
+          python tools/verify_audio_gain.py --ffmpeg $ffmpeg.Source --original out/automake-export.mp4 --edited $output --expected-db -12
+          if ($LASTEXITCODE -ne 0) { throw "Atenuação não corresponde à edição" }
       - name: Testar roteiro de documentário importado com título e lacunas
         shell: pwsh
         env:

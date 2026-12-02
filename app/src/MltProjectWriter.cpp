@@ -23,6 +23,7 @@ struct Clip {
     QString color = "#FFFFFF";
     int fontSize = 48;
     int fadeFrames = 0;
+    int gainDb = 0;
     bool missing = false;
 };
 
@@ -38,6 +39,19 @@ void producer(QXmlStreamWriter &xml, const QString &id, const QString &service,
     xml.writeAttribute("id", id);
     prop(xml, "mlt_service", service);
     prop(xml, "resource", resource);
+    xml.writeEndElement();
+}
+void audioProducer(QXmlStreamWriter &xml, const QString &id, const Clip &clip) {
+    xml.writeStartElement("producer");
+    xml.writeAttribute("id", id);
+    prop(xml, "mlt_service", "avformat");
+    prop(xml, "resource", QDir::fromNativeSeparators(clip.file));
+    if (clip.gainDb != 0) {
+        xml.writeStartElement("filter");
+        prop(xml, "mlt_service", "volume");
+        prop(xml, "level", QString::number(clip.gainDb));
+        xml.writeEndElement();
+    }
     xml.writeEndElement();
 }
 void titleProducer(QXmlStreamWriter &xml, const QString &id, const Clip &clip) {
@@ -138,6 +152,11 @@ bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXm
             return fail("Intervalo de mídia excede limite permitido.");
         if (clip.start > 5000000 - clip.duration)
             return fail("Timeline excede limite permitido.");
+        if (obj.contains("gainDb")) {
+            if (clip.type != "audio" || !validNumber(obj.value("gainDb"), -60, 12))
+                return fail("Ganho inválido; use -60 a +12 dB em clipe de áudio.");
+            clip.gainDb = obj.value("gainDb").toInt();
+        }
         clip.missing = obj.value("status").toString() == "missing";
         if (clip.type == "text") {
             clip.missing = false;
@@ -239,8 +258,7 @@ bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXm
         const QString prefix = "a" + QString::number(trackIndex) + "_";
         const auto &clips = it.value();
         for (int i = 0; i < clips.size(); ++i)
-            if (!clips[i].missing) producer(xml, prefix + QString::number(i),
-                         "avformat", QDir::fromNativeSeparators(clips[i].file));
+            if (!clips[i].missing) audioProducer(xml, prefix + QString::number(i), clips[i]);
         ++trackIndex;
     }
 
