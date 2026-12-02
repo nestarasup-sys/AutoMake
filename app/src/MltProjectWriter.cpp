@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QMap>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QVector>
 #include <QXmlStreamWriter>
@@ -17,6 +18,10 @@ struct Clip {
     int duration = 0;
     QString type;
     QString file;
+    QString text;
+    QString color = "#FFFFFF";
+    int fontSize = 48;
+    int fadeFrames = 0;
     bool missing = false;
 };
 
@@ -32,6 +37,28 @@ void producer(QXmlStreamWriter &xml, const QString &id, const QString &service,
     xml.writeAttribute("id", id);
     prop(xml, "mlt_service", service);
     prop(xml, "resource", resource);
+    xml.writeEndElement();
+}
+void titleProducer(QXmlStreamWriter &xml, const QString &id, const Clip &clip) {
+    xml.writeStartElement("producer");
+    xml.writeAttribute("id", id);
+    prop(xml, "mlt_service", "qtext");
+    prop(xml, "text", clip.text);
+    prop(xml, "fgcolour", clip.color);
+    prop(xml, "bgcolour", "#00000000");
+    prop(xml, "align", "center");
+    prop(xml, "family", "Sans");
+    prop(xml, "weight", "700");
+    prop(xml, "size", QString::number(clip.fontSize));
+    if (clip.fadeFrames > 1) {
+        xml.writeStartElement("filter");
+        xml.writeAttribute("in", "0");
+        xml.writeAttribute("out", QString::number(clip.duration - 1));
+        prop(xml, "mlt_service", "brightness");
+        prop(xml, "level", "1");
+        prop(xml, "alpha", "0=0;" + QString::number(clip.fadeFrames - 1) + "=1");
+        xml.writeEndElement();
+    }
     xml.writeEndElement();
 }
 void playlist(QXmlStreamWriter &xml, const QString &id,
@@ -91,8 +118,9 @@ bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXm
         const QJsonObject obj = item.toObject();
         Clip clip;
         clip.type = obj.value("type").toString();
-        if (clip.type != "video" && clip.type != "image" && clip.type != "audio")
-            return fail("Exportação inicial ainda não suporta: " + clip.type + ". Use vídeo, imagem ou áudio.");
+        if (clip.type != "video" && clip.type != "image" && clip.type != "audio"
+            && clip.type != "text")
+            return fail("Exportação inicial ainda não suporta: " + clip.type + ". Use vídeo, imagem, texto ou áudio.");
         if (!validNumber(obj.value("track"), 0, 256)
             || !validNumber(obj.value("timelineStartFrame"), 0, 5000000)
             || !validNumber(obj.value("durationFrames"), 1, 5000000))
@@ -103,7 +131,30 @@ bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXm
         if (clip.start > 5000000 - clip.duration)
             return fail("Timeline excede limite permitido.");
         clip.missing = obj.value("status").toString() == "missing";
-        if (!clip.missing) {
+        if (clip.type == "text") {
+            clip.missing = false;
+            clip.text = obj.value("text").toString();
+            if (clip.text.trimmed().isEmpty() || clip.text.size() > 4000)
+                return fail("Clipe de texto vazio ou longo demais.");
+            const auto style = obj.value("style").toObject();
+            if (style.contains("fontSize")) {
+                if (!validNumber(style.value("fontSize"), 8, 240))
+                    return fail("Tamanho de fonte inválido.");
+                clip.fontSize = style.value("fontSize").toInt();
+            }
+            if (style.contains("color")) {
+                clip.color = style.value("color").toString();
+                if (!QRegularExpression("^#[0-9a-fA-F]{6}$").match(clip.color).hasMatch())
+                    return fail("Cor do texto inválida; use #RRGGBB.");
+            }
+            const auto animation = obj.value("animation").toObject();
+            if (!animation.isEmpty()) {
+                if (animation.value("preset").toString() != "fade-in"
+                    || !validNumber(animation.value("durationFrames"), 2, clip.duration))
+                    return fail("Animação de texto não suportada; somente fade-in com duração válida.");
+                clip.fadeFrames = animation.value("durationFrames").toInt();
+            }
+        } else if (!clip.missing) {
             clip.file = obj.value("resolvedPath").toString();
             if (clip.file.isEmpty() || !QFileInfo(clip.file).isFile())
                 return fail("Arquivo de mídia não encontrado: " + obj.value("id").toString());
@@ -164,9 +215,14 @@ bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXm
         const QString prefix = "v" + QString::number(trackIndex) + "_";
         const auto &clips = it.value();
         for (int i = 0; i < clips.size(); ++i) {
-            if (!clips[i].missing) producer(xml, prefix + QString::number(i),
-                         clips[i].type == "image" ? "qimage" : "avformat",
-                         QDir::fromNativeSeparators(clips[i].file));
+            if (!clips[i].missing) {
+                if (clips[i].type == "text")
+                    titleProducer(xml, prefix + QString::number(i), clips[i]);
+                else
+                    producer(xml, prefix + QString::number(i),
+                             clips[i].type == "image" ? "qimage" : "avformat",
+                             QDir::fromNativeSeparators(clips[i].file));
+            }
         }
         ++trackIndex;
     }
