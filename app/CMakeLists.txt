@@ -9,8 +9,9 @@ qt_add_executable(AutoMake
     src/ProjectController.cpp src/ProjectController.h
     src/VideoEngineAdapter.cpp src/VideoEngineAdapter.h
     src/MltProjectWriter.cpp src/MltProjectWriter.h
+    src/FramePreviewAdapter.cpp src/FramePreviewAdapter.h
 )
-qt_add_qml_module(AutoMake URI AutoMake VERSION 1.0 QML_FILES qml/Main.qml)
+qt_add_qml_module(AutoMake URI AutoMake VERSION 1.0 QML_FILES qml/Main.qml qml/TimelinePanel.qml)
 target_link_libraries(AutoMake PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
 set_target_properties(AutoMake PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE FALSE)
 install(TARGETS AutoMake RUNTIME DESTINATION bin)
