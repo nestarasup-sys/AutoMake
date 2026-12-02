@@ -20,10 +20,10 @@ class RelinkTests(unittest.TestCase):
             media.mkdir()
             (media / "rio.mp4").write_bytes(b"video")
             after = relink_project(target, [media])
-            self.assertEqual(len(after["warnings"]), 1)
+            self.assertEqual(len(after["warnings"]), 2)
             self.assertEqual(after["clips"][0]["status"], "ready")
             self.assertEqual(after["clips"][0]["timelineStartFrame"], before["clips"][0]["timelineStartFrame"])
-            self.assertEqual(after["clips"][2]["status"], "missing")
+            self.assertEqual(next(x for x in after["clips"] if x["id"] == "__narration__")["status"], "missing")
             self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["clips"], after["clips"])
 
     def test_missing_stays_placeholder(self):
@@ -31,7 +31,7 @@ class RelinkTests(unittest.TestCase):
             root = Path(root)
             target, _ = write_project(EXAMPLE, root / "project", [])
             after = relink_project(target, [root])
-            self.assertEqual(len(after["warnings"]), 2)
+            self.assertEqual(len(after["warnings"]), 3)
             self.assertTrue(all(c["status"] == "missing" for c in after["clips"] if c.get("assetId")))
 
     def test_reject_unsafe_tampered_project(self):
