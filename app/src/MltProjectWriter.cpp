@@ -16,6 +16,7 @@ struct Clip {
     int track = 0;
     int start = 0;
     int duration = 0;
+    int sourceIn = 0;
     QString type;
     QString file;
     QString text;
@@ -78,8 +79,8 @@ void playlist(QXmlStreamWriter &xml, const QString &id,
         } else {
             xml.writeEmptyElement("entry");
             xml.writeAttribute("producer", prefix + QString::number(i));
-            xml.writeAttribute("in", "0");
-            xml.writeAttribute("out", QString::number(clip.duration - 1));
+            xml.writeAttribute("in", QString::number(clip.sourceIn));
+            xml.writeAttribute("out", QString::number(clip.sourceIn + clip.duration - 1));
         }
         cursor = clip.start + clip.duration;
     }
@@ -128,6 +129,13 @@ bool MltProjectWriter::write(const QJsonObject &project, const QString &outputXm
         clip.track = obj.value("track").toInt();
         clip.start = obj.value("timelineStartFrame").toInt();
         clip.duration = obj.value("durationFrames").toInt();
+        if (obj.contains("sourceInFrame")) {
+            if (clip.type == "text" || !validNumber(obj.value("sourceInFrame"), 0, 5000000))
+                return fail("Ponto inicial da mídia inválido.");
+            clip.sourceIn = obj.value("sourceInFrame").toInt();
+        }
+        if (qint64(clip.sourceIn) + clip.duration > 5000000)
+            return fail("Intervalo de mídia excede limite permitido.");
         if (clip.start > 5000000 - clip.duration)
             return fail("Timeline excede limite permitido.");
         clip.missing = obj.value("status").toString() == "missing";

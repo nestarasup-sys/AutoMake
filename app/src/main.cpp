@@ -35,6 +35,75 @@ int main(int argc, char **argv) {
         if (args.size() != playbackCli + 3) return 49;
         return playbackSmoke(app, args.at(playbackCli+1), args.at(playbackCli+2));
     }
+    const int splitCli = args.indexOf("--split-smoke");
+    if (splitCli != -1) {
+        if (args.size() != splitCli + 3) return 81;
+        ProjectController editor;
+        if (!editor.openProject(args.at(splitCli+1))) return 82;
+        const QString id = args.at(splitCli+2);
+        const auto initial = editor.clips();
+        QVariantMap before;
+        for (const auto &value : initial)
+            if (value.toMap().value("id").toString() == id) before = value.toMap();
+        if (before.isEmpty()) return 83;
+        const int start = before.value("timelineStartFrame").toInt();
+        const int duration = before.value("durationFrames").toInt();
+        const int offset = duration/2;
+        if (editor.splitClip(id, start) || !editor.splitClip(id, start+offset)) return 84;
+        const auto after = editor.clips();
+        if (after.size() != initial.size()+1) return 85;
+        bool left = false, right = false;
+        for (const auto &value : after) {
+            const auto clip = value.toMap();
+            if (clip.value("id").toString() == id)
+                left = clip.value("durationFrames").toInt() == offset;
+            else if (clip.value("timelineStartFrame").toInt() == start+offset &&
+                     clip.value("track") == before.value("track") &&
+                     clip.value("resolvedPath") == before.value("resolvedPath"))
+                right = clip.value("durationFrames").toInt() == duration-offset &&
+                        clip.value("sourceInFrame").toInt() == before.value("sourceInFrame").toInt()+offset;
+        }
+        if (!left || !right || !editor.undoEdit() || editor.clips()!=initial ||
+            !editor.redoEdit() || editor.clips()!=after) return 86;
+        ProjectController loaded;
+        if (!loaded.openProject(args.at(splitCli+1)) || loaded.clips()!=after) return 87;
+        qInfo() << "Divisão preservou duração, fonte, histórico e arquivo salvo.";
+        return 0;
+    }
+    const int titleCli = args.indexOf("--title-smoke");
+    if (titleCli != -1) {
+        if (args.size() != titleCli + 3) return 91;
+        ProjectController editor;
+        if (!editor.openProject(args.at(titleCli+1))) return 92;
+        const QString id = args.at(titleCli+2);
+        const auto initial = editor.clips();
+        if (editor.editTitle(id, "", 48, "#FFFFFF", 0)
+            || editor.editTitle(id, "OK", 48, "bad", 0)
+            || editor.clips() != initial) return 93;
+        if (!editor.editTitle(id, "AUTOMAKE: TÍTULO EDITADO", 80, "#FFD700", 0)) {
+            qCritical() << editor.error(); return 94;
+        }
+        const auto updated = editor.clips();
+        bool verified = false;
+        for (int i = 0; i < updated.size(); ++i) {
+            const auto clip = updated[i].toMap();
+            if (clip.value("id").toString() != id) continue;
+            const auto before = initial[i].toMap();
+            const auto style = clip.value("style").toMap();
+            verified = clip.value("text").toString() == "AUTOMAKE: TÍTULO EDITADO"
+                && style.value("color").toString() == "#FFD700"
+                && style.value("fontSize").toInt() == 80
+                && clip.value("timelineStartFrame") == before.value("timelineStartFrame")
+                && clip.value("durationFrames") == before.value("durationFrames")
+                && !clip.contains("animation");
+        }
+        if (!verified || !editor.undoEdit() || editor.clips()!=initial ||
+            !editor.redoEdit() || editor.clips()!=updated) return 95;
+        ProjectController reopened;
+        if (!reopened.openProject(args.at(titleCli+1)) || reopened.clips()!=updated) return 96;
+        qInfo() << "Edição de título, persistência e undo/redo aprovados.";
+        return 0;
+    }
     const int relinkCli = args.indexOf("--relink-smoke");
     if (relinkCli != -1) {
         if (args.size() != relinkCli + 4) return 61;
