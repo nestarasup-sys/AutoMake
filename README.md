@@ -55,3 +55,11 @@ python tools/automake_relink.py AutoMakeProjects/Demo/project.automake.json --me
 ```
 
 O relink atual é uma ferramenta Python, não uma opção integrada à interface gráfica. Consulte `tests/test_relink.py` para testes e limitações.
+
+## Arquitetura e compilação
+
+- [Arquitetura técnica](docs/ARCHITECTURE.md)
+- [Compilar e testar no Windows 11](docs/BUILD_WINDOWS.md)
+- [GitHub Actions](https://github.com/nestarasup-sys/AutoMake/actions)
+
+O primeiro build do Qt no Windows 2022 concluiu com sucesso; inicialização QML e empacotamento portátil possuem workflow próprio e precisam de validação antes de distribuir a prévia.
