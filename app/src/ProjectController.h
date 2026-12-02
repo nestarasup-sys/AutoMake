@@ -3,11 +3,14 @@
 #include <QVariantList>
 #include <QJsonObject>
 #include <QSettings>
+#include <QVector>
 
 class ProjectController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString title READ title NOTIFY projectChanged)
     Q_PROPERTY(QString projectPath READ projectPath NOTIFY projectChanged)
+    Q_PROPERTY(bool canUndo READ canUndo NOTIFY projectChanged)
+    Q_PROPERTY(bool canRedo READ canRedo NOTIFY projectChanged)
     Q_PROPERTY(QVariantList clips READ clips NOTIFY projectChanged)
     Q_PROPERTY(QStringList warnings READ warnings NOTIFY projectChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -16,6 +19,8 @@ public:
     explicit ProjectController(QObject *parent = nullptr);
     QString title() const { return m_title; }
     QString projectPath() const { return m_projectPath; }
+    bool canUndo() const { return !m_undo.isEmpty(); }
+    bool canRedo() const { return !m_redo.isEmpty(); }
     QVariantList clips() const { return m_clips; }
     QStringList warnings() const { return m_warnings; }
     QString error() const { return m_error; }
@@ -24,6 +29,11 @@ public:
     Q_INVOKABLE bool importScript(const QString &scriptPath, const QString &mediaFolder, const QString &projectFolder);
     Q_INVOKABLE bool openProject(const QString &filePath);
     Q_INVOKABLE QStringList recentProjects() const;
+    Q_INVOKABLE bool shiftClip(const QString &id, int deltaFrames);
+    Q_INVOKABLE bool trimClip(const QString &id, int deltaFrames);
+    Q_INVOKABLE bool deleteClip(const QString &id);
+    Q_INVOKABLE bool undoEdit();
+    Q_INVOKABLE bool redoEdit();
 signals:
     void projectChanged();
     void errorChanged();
@@ -31,8 +41,14 @@ signals:
 private:
     void setError(const QString &error);
     bool loadProject(const QString &filePath);
+    bool saveState(const QJsonObject &next);
+    void showState(const QJsonObject &state);
+    bool commitEdit(const QJsonObject &next);
     QString m_title;
     QString m_projectPath;
+    QJsonObject m_projectData;
+    QVector<QJsonObject> m_undo;
+    QVector<QJsonObject> m_redo;
     QVariantList m_clips;
     QStringList m_warnings;
     QString m_error;
