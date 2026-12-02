@@ -34,9 +34,15 @@ VideoEngineAdapter::VideoEngineAdapter(QObject *parent)
             this, [this](int code, QProcess::ExitStatus exitStatus) {
         if (!m_busy) return;
         m_busy = false;
-        const bool produced = QFileInfo(m_output).isFile()
-                           && QFileInfo(m_output).size() > 1000;
+        const bool produced = QFileInfo(m_stagedOutput).isFile()
+                           && QFileInfo(m_stagedOutput).size() > 1000;
         if (code == 0 && exitStatus == QProcess::NormalExit && produced) {
+            // QFile::rename refuses an existing destination. Both paths share a filesystem.
+            if (!QFile::rename(m_stagedOutput, m_output)) {
+                failure("Não foi possível publicar o MP4. O destino já existe ou está inacessível.");
+                return;
+            }
+            m_stagingDir.reset();
             m_lastOutput = m_output;
             m_error.clear();
             m_status = "Exportação concluída: " + m_output;
@@ -50,7 +56,13 @@ VideoEngineAdapter::VideoEngineAdapter(QObject *parent)
         m_tempDir.reset();
     });
 }
-VideoEngineAdapter::~VideoEngineAdapter() = default;
+VideoEngineAdapter::~VideoEngineAdapter() {
+    m_process.disconnect(this);
+    if (m_process.state() != QProcess::NotRunning) {
+        m_process.kill();
+        m_process.waitForFinished(3000);
+    }
+}
 
 void VideoEngineAdapter::beginStatus(const QString &status) {
     m_status = status;
@@ -61,8 +73,9 @@ void VideoEngineAdapter::failure(const QString &message) {
     m_error = message;
     m_status = "Falha na exportação.";
     emit stateChanged();
-    emit renderFailed(message);
+    m_stagingDir.reset();
     m_tempDir.reset();
+    emit renderFailed(message);
 }
 void VideoEngineAdapter::setMeltPath(const QString &path) {
     if (m_busy) return;
@@ -72,7 +85,7 @@ void VideoEngineAdapter::setMeltPath(const QString &path) {
 }
 bool VideoEngineAdapter::renderProject(const QString &projectFile,
                                        const QString &outputFile) {
-    if (m_busy) return false;
+    if (m_busy || m_process.state() != QProcess::NotRunning) return false;
     m_error.clear();
     m_logTail.clear();
     const QString source = localPath(projectFile);
@@ -90,8 +103,14 @@ bool VideoEngineAdapter::renderProject(const QString &projectFile,
         failure("A saída deve ser um arquivo .mp4.");
         return false;
     }
-    if (QFileInfo(output).absoluteFilePath() == QFileInfo(source).absoluteFilePath()) {
-        failure("A saída não pode sobrescrever o arquivo do projeto.");
+    const QFileInfo target(output);
+    if (target.exists() || target.isSymLink()) {
+        failure("O arquivo de destino já existe. Escolha um novo nome; AutoMake não sobrescreve mídias ou exportações.");
+        return false;
+    }
+    const QString directory = target.absolutePath();
+    if (!QFileInfo(directory).isDir() || !QFileInfo(directory).isWritable()) {
+        failure("A pasta de exportação não existe ou não permite gravação.");
         return false;
     }
     QFile projectFileHandle(source);
@@ -117,14 +136,19 @@ bool VideoEngineAdapter::renderProject(const QString &projectFile,
         failure(xmlError);
         return false;
     }
-    m_output = QFileInfo(output).absoluteFilePath();
+    m_stagingDir = std::make_unique<QTemporaryDir>(QDir(directory).filePath(".automake-render-XXXXXX"));
+    if (!m_stagingDir->isValid()) {
+        failure("Não foi possível criar uma pasta temporária junto ao destino."); return false;
+    }
+    m_output = target.absoluteFilePath();
+    m_stagedOutput = m_stagingDir->filePath("render.mp4");
     m_busy = true;
     beginStatus("Exportando MP4 com MLT (processo externo)...");
     m_process.setWorkingDirectory(melt.absolutePath());
     m_process.setProgram(melt.absoluteFilePath());
     m_process.setArguments({
         QDir::toNativeSeparators(xmlPath),
-        "-consumer", "avformat:" + QDir::fromNativeSeparators(m_output),
+        "-consumer", "avformat:" + QDir::fromNativeSeparators(m_stagedOutput),
         "vcodec=libx264", "acodec=aac", "ab=128k", "real_time=-1"
     });
     // QProcess lança diretamente o EXE, sem cmd.exe, PowerShell ou shell.
