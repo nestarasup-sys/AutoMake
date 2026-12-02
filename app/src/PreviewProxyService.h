@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
-#include <QProcess>
+#include "VideoEngineAdapter.h"
+#include <QElapsedTimer>
 #include <QMediaPlayer>
 #include <QAudioOutput>
 #include <QVideoSink>
@@ -43,12 +44,15 @@ signals:
 private:
     void fail(const QString &reason);
     void abort(const QString &reason);
-    QProcess m_process;
+    void finishAbort();
     QTimer m_watchdog;
+    QElapsedTimer m_renderElapsed;
     QAudioOutput m_audio;
     QMediaPlayer m_player;
     std::unique_ptr<QTemporaryDir> m_temp;
-    QString m_path, m_status = "Prepare a prévia da montagem.", m_log, m_abort;
+    QString m_path, m_status = "Prepare a prévia da montagem.", m_abort;
     int m_num = 30, m_den = 1, m_frames = 0;
     bool m_busy = false, m_ready = false;
+    // Destroy renderer before removing its destination directory.
+    VideoEngineAdapter m_renderer;
 };

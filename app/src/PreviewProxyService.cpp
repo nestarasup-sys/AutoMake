@@ -1,5 +1,4 @@
 #include "PreviewProxyService.h"
-#include "MltProjectWriter.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -27,53 +26,43 @@ PreviewProxyService::PreviewProxyService(QObject *parent) : QObject(parent) {
         [this](QMediaPlayer::Error, const QString &message) {
             if (m_ready) { m_status = "Erro de reprodução: " + message; emit changed(); }
         });
-    m_process.setProcessChannelMode(QProcess::MergedChannels);
-    connect(&m_process, &QProcess::readyRead, this, [this]() {
-        m_log = (m_log + QString::fromLocal8Bit(m_process.readAll())).right(6000);
+    connect(&m_renderer, &VideoEngineAdapter::renderCompleted, this, [this](const QString &path) {
+        if (!m_busy) return;
+        m_watchdog.stop();
+        m_busy = false;
+        if (!m_abort.isEmpty()) { finishAbort(); return; }
+        const QFileInfo info(path);
+        if (!info.isFile() || info.size() < 1000 || info.size() > MaxProxyBytes) {
+            fail("A prévia não foi produzida ou excede o limite de cache.");
+            return;
+        }
+        m_ready = true;
+        m_status = "Prévia pronta. Reproduza ou navegue pela montagem.";
+        m_player.setSource(QUrl::fromLocalFile(path));
+        emit changed();
+        emit prepared(path);
     });
-    connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
-        if (e == QProcess::FailedToStart && m_busy) fail("Não foi possível iniciar o MLT.");
+    connect(&m_renderer, &VideoEngineAdapter::renderFailed, this, [this](const QString &reason) {
+        if (!m_busy) return;
+        if (!m_abort.isEmpty()) { finishAbort(); return; }
+        fail("Falha ao renderizar a prévia: " + reason);
     });
-    connect(&m_process, QOverload<int,QProcess::ExitStatus>::of(&QProcess::finished), this,
-        [this](int code, QProcess::ExitStatus result) {
-            if (!m_busy) return;
-            m_watchdog.stop();
-            m_busy = false;
-            if (!m_abort.isEmpty()) {
-                const QString reason = m_abort;
-                m_abort.clear();
-                m_temp.reset();
-                m_status = reason;
-                emit changed();
-                return;
-            }
-            const QFileInfo info(m_path);
-            if (code || result != QProcess::NormalExit || info.size() < 1000 || info.size() > MaxProxyBytes) {
-                fail("Não foi possível preparar a prévia. " + m_log.right(900));
-                return;
-            }
-            m_ready = true;
-            m_status = "Prévia pronta. Reproduza ou navegue pela montagem.";
-            m_player.setSource(QUrl::fromLocalFile(m_path));
-            emit changed();
-            emit prepared(m_path);
-        });
     m_watchdog.setInterval(1000);
     connect(&m_watchdog, &QTimer::timeout, this, [this]() {
-        if (QFileInfo(m_path).size() > MaxProxyBytes ||
-            QStorageInfo(QFileInfo(m_path).absolutePath()).bytesAvailable() < 128LL * 1024 * 1024)
-            abort("Prévia cancelada: limite de cache ou espaço livre atingido.");
+        if (!m_busy || !m_abort.isEmpty()) return;
+        const qint64 freeBytes = QStorageInfo(QFileInfo(m_path).absolutePath()).bytesAvailable();
+        if (m_renderElapsed.elapsed() > 1200000 ||
+            QFileInfo(m_path).size() > MaxProxyBytes ||
+            (freeBytes >= 0 && freeBytes < 128LL * 1024 * 1024))
+            abort("Prévia cancelada: tempo, cache ou espaço livre excedido.");
     });
 }
 PreviewProxyService::~PreviewProxyService() {
     m_watchdog.stop();
     m_player.stop();
     m_player.setSource(QUrl());
-    m_process.disconnect(this);
-    if (m_process.state() != QProcess::NotRunning) {
-        m_process.kill();
-        m_process.waitForFinished(3000);
-    }
+    m_renderer.disconnect(this);
+    if (m_renderer.busy()) m_renderer.cancelRender();
 }
 void PreviewProxyService::fail(const QString &reason) {
     m_watchdog.stop();
@@ -93,17 +82,27 @@ void PreviewProxyService::abort(const QString &reason) {
     m_status = reason;
     if (m_busy) {
         m_abort = reason;
-        m_process.kill();
+        if (m_renderer.busy()) m_renderer.cancelRender();
+        else finishAbort();
     } else {
         m_temp.reset();
     }
+    emit changed();
+}
+void PreviewProxyService::finishAbort() {
+    m_watchdog.stop();
+    m_busy = false;
+    m_ready = false;
+    m_status = m_abort;
+    m_abort.clear();
+    m_temp.reset();
     emit changed();
 }
 void PreviewProxyService::invalidate() {
     abort("Montagem alterada. Prepare uma nova prévia.");
 }
 bool PreviewProxyService::prepare(const QString &projectFile, const QString &meltExe) {
-    if (m_busy || m_process.state() != QProcess::NotRunning) return false;
+    if (m_busy || m_renderer.busy()) return false;
     invalidate();
     const QFileInfo melt(localPath(meltExe));
     if (!melt.isFile()) { fail("Configure um melt.exe confiável."); return false; }
@@ -138,29 +137,19 @@ bool PreviewProxyService::prepare(const QString &projectFile, const QString &mel
     if (!m_temp->isValid() || QStorageInfo(m_temp->path()).bytesAvailable() < 256LL*1024*1024) {
         fail("Cache temporário indisponível ou sem espaço."); return false;
     }
-    QString error;
-    const QString xml = m_temp->filePath("timeline.mlt");
-    if (!MltProjectWriter::write(project, xml, &error)) { fail(error); return false; }
     m_path = m_temp->filePath("preview.mp4");
-    // Keep the original composition/profile; bound output dimensions and encode quickly.
-    const double scale = std::min({1.0, 960.0/width, 540.0/height});
-    const int w = std::max(2, int(width*scale)/2*2);
-    const int h = std::max(2, int(height*scale)/2*2);
+    // Use exactly the proven composition/export implementation. The first
+    // stable preview uses project resolution; reduced resolution is deferred.
     m_abort.clear();
-    m_log.clear();
+    m_renderer.setMeltPath(melt.absoluteFilePath());
     m_busy = true;
     m_status = "Preparando prévia da montagem completa...";
-    emit changed();
-    m_process.setWorkingDirectory(melt.absolutePath());
-    m_process.setProgram(melt.absoluteFilePath());
-    m_process.setArguments({QDir::toNativeSeparators(xml), "-consumer",
-        "avformat:" + QDir::fromNativeSeparators(m_path),
-        "vcodec=libx264", "acodec=aac", "ab=96k", "preset=ultrafast",
-        "crf=28", "pix_fmt=yuv420p", "real_time=-1",
-        QString("s=%1x%2").arg(w).arg(h)});
+    m_renderElapsed.start();
     m_watchdog.start();
-    m_process.start();
-    return true;
+    emit changed();
+    const bool started = m_renderer.renderProject(localPath(projectFile), m_path);
+    if (!started && m_busy) fail("Não foi possível iniciar a renderização da prévia.");
+    return started;
 }
 int PreviewProxyService::currentFrame() const {
     if (!m_ready || !m_frames) return 0;

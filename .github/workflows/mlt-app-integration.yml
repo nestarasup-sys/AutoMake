@@ -246,6 +246,29 @@ jobs:
           $video = $details.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
           if ($video.nb_read_frames -and [int]$video.nb_read_frames -ne 90) { throw "Contagem de quadros incorreta: $($video.nb_read_frames)" }
           Write-Host "AutoMake Qt exportou $duration segundos com $($video.nb_read_frames) quadros e vídeo+áudio."
+      - name: Impedir sobrescrita de vídeo original ou saída existente
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $project = Join-Path $env:GITHUB_WORKSPACE "out/project.automake.json"
+          $source = Join-Path $env:GITHUB_WORKSPACE "out/red.mp4"
+          $export = Join-Path $env:GITHUB_WORKSPACE "out/automake-export.mp4"
+          foreach ($path in @($source, $export)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Fixture ausente" }
+            $before = (Get-FileHash -LiteralPath $path).Hash
+            python tools/run_gui_program.py --timeout 30 $exe --render-project $project $path $melt
+            if ($LASTEXITCODE -ne 3) { throw "Código inesperado ao recusar sobrescrita: $LASTEXITCODE" }
+            if ((Get-FileHash -LiteralPath $path).Hash -ne $before) { throw "Arquivo existente foi alterado" }
+          }
+          if (@(Get-ChildItem -LiteralPath out -Filter ".automake-render-*" -Directory -Force).Count -gt 0) {
+            throw "Pasta temporária residual após exportação normal"
+          }
+          Write-Host "Proteção confirmada: destinos recusados, hashes intactos, staging limpo."
+          exit 0
       - name: Publicar MP4 exportado pelo AutoMake
         uses: actions/upload-artifact@v4
         with:
