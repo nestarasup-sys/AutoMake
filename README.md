@@ -2,7 +2,7 @@
 
 Editor de vídeo automatizado por instruções JSON, com projeto editável e foco inicial em **Windows 11 / AMD Ryzen + Radeon**.
 
-> **Status atual: protótipo de arquitetura e importação.** O projeto ainda não reproduz nem renderiza vídeos, e a interface Qt/C++ já compilou e passou por smoke test no CI Windows, mas ainda sem motor de vídeo. Não é um editor pronto para uso.
+> **Status atual: protótipo em desenvolvimento.** A UI Qt/C++ já compila, e **exportação MP4 experimental pelo próprio AutoMake.exe foi comprovada no CI Windows** com áudio e vídeo. A pré-visualização contínua, textos animados, 3D e drag/drop da timeline ainda não existem.
 
 ## Objetivo
 
@@ -108,3 +108,9 @@ python tools/manage_dependencies.py download --group core --destination external
 - [Guia de composição MLT](docs/MLT_POC.md) e [inventário de dependências](docs/DEPENDENCIAS-E-REUSO.md).
 
 Para retomar em outro chat, leia [AGENTS.md](AGENTS.md) e [CONTEXTO_SUCESSAO.md](handoff/CONTEXTO_SUCESSAO.md). A prioridade técnica é implementar `VideoEngineAdapter` e conectar MLT ao Qt.
+
+## Exportação MP4 pelo aplicativo (marco de 02/12/2026)
+
+O [CI Windows 46836689757](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836689757) aprovou a compilação nativa, conversão `project.automake.json` -> XML MLT, execução `melt.exe` pelo próprio `AutoMake.exe` e export MP4 com vídeo e áudio (90 quadros em 3,008 segundos). [Instruções e limitações](docs/EXPORTACAO-MLT-APP.md).
+
+Os controles básicos de edição (mover/aparar/excluir/desfazer/refazer) já estão no código QML/C++ e sua persistência está em verificação no CI; **a timeline ainda não é arrastável**. Não é software de edição finalizado.
