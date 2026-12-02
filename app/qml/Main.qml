@@ -16,6 +16,7 @@ ApplicationWindow {
     property color panelColor: projectController.darkTheme ? "#262a34" : "#ffffff"
     property color accentColor: "#4488ed"
     property string importPath: ""
+    property string errorPopupMessage: ""
     property bool showingEditor: projectController.title.length > 0
 
     FileDialog {
@@ -39,7 +40,7 @@ ApplicationWindow {
             if (projectController.importScript(importPath, mediaFolder.selectedFolder.toString(), selectedFolder.toString()))
                 window.showingEditor = true
             else
-                errorPopup.open()
+                { window.errorPopupMessage = projectController.error; errorPopup.open() }
         }
     }
     FileDialog {
@@ -50,7 +51,33 @@ ApplicationWindow {
             if (projectController.openProject(selectedFile.toString()))
                 window.showingEditor = true
             else
+                { window.errorPopupMessage = projectController.error; errorPopup.open() }
+        }
+    }
+    FileDialog {
+        id: meltFile
+        title: "Selecione melt.exe da sua instalação MLT/Shotcut"
+        nameFilters: ["Executável MLT (melt.exe)", "Executáveis (*.exe)"]
+        onAccepted: videoEngine.setMeltPath(selectedFile.toString())
+    }
+    FileDialog {
+        id: saveVideoFile
+        title: "Exportar vídeo MP4 (experimental)"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Vídeo MP4 (*.mp4)"]
+        defaultSuffix: "mp4"
+        onAccepted: {
+            if (!videoEngine.renderProject(projectController.projectPath, selectedFile.toString())) {
+                window.errorPopupMessage = videoEngine.error
                 errorPopup.open()
+            }
+        }
+    }
+    Connections {
+        target: videoEngine
+        function onRenderFailed(message) {
+            window.errorPopupMessage = message
+            errorPopup.open()
         }
     }
     Dialog {
@@ -61,7 +88,7 @@ ApplicationWindow {
         anchors.centerIn: parent
         contentItem: Text {
             color: foreground
-            text: projectController.error
+            text: window.errorPopupMessage
             wrapMode: Text.WordWrap
             width: 330
         }
@@ -81,6 +108,7 @@ ApplicationWindow {
             }
             Button { text: "Importar JSON"; onClicked: scriptFile.open() }
             Button { text: "Abrir projeto"; onClicked: openProjectFile.open() }
+            Button { text: "Configurar MLT"; onClicked: meltFile.open() }
             Switch {
                 checked: projectController.darkTheme
                 text: checked ? "Escuro" : "Claro"
@@ -133,15 +161,40 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         spacing: 8
                         Text { text: "Pré-visualização pendente"; color: "#ffffff"; font.pixelSize: 20 }
-                        Text { text: "Motor libopenshot / MLT ainda não integrado"; color: "#bbc3d0" }
+                        Text { text: "Exportação MP4 experimental via melt.exe já disponível"; color: "#bbc3d0" }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: "Timeline — estrutura importada (visualização, ainda não arrastável)"
+                        color: foreground
+                        Layout.fillWidth: true
+                    }
+                    Button {
+                        text: videoEngine.busy ? "Exportando..." : "Exportar MP4"
+                        enabled: !videoEngine.busy
+                        onClicked: saveVideoFile.open()
+                    }
+                    Button {
+                        text: "Cancelar"
+                        enabled: videoEngine.busy
+                        onClicked: videoEngine.cancelRender()
                     }
                 }
                 Label {
-                    text: "Timeline — estrutura importada (visualização, ainda não arrastável)"
+                    text: "Motor: " + (videoEngine.meltPath || "não configurado")
                     color: foreground
-                    font.bold: true
+                    elide: Text.ElideMiddle
+                    Layout.fillWidth: true
                 }
-                ListView {
+                Label {
+                    text: videoEngine.status
+                    color: foreground
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                               ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
