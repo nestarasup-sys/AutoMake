@@ -35,6 +35,8 @@ public:
     Q_INVOKABLE bool importScript(const QString &scriptPath, const QString &mediaFolder, const QString &projectFolder);
     Q_INVOKABLE bool openProject(const QString &filePath);
     Q_INVOKABLE QStringList recentProjects() const;
+    Q_INVOKABLE bool editTitle(const QString &id, const QString &text, int fontSize,
+                               const QString &color, int fadeFrames);
     Q_INVOKABLE bool relinkClip(const QString &id, const QString &filePath);
     Q_INVOKABLE bool moveClip(const QString &id, int startFrame, int track);
     Q_INVOKABLE bool shiftClip(const QString &id, int deltaFrames);

@@ -8,6 +8,7 @@
 #include <QUrl>
 #include <QSet>
 #include <QImageReader>
+#include <QRegularExpression>
 #include <algorithm>
 
 static QString nativePath(const QString &value) {
@@ -363,6 +364,42 @@ bool overlapsSameTrack(const QJsonArray &clips, int editedIndex, const QJsonObje
     return false;
 }
 } // namespace
+bool ProjectController::editTitle(const QString &id, const QString &text, int fontSize,
+                                  const QString &color, int fadeFrames) {
+    if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
+    if (text.trimmed().isEmpty() || text.size() > 4000 ||
+        fontSize < 8 || fontSize > 240 ||
+        !QRegularExpression("^#[0-9a-fA-F]{6}$").match(color).hasMatch()) {
+        setError("Informe texto de até 4000 caracteres, tamanho 8–240 e cor #RRGGBB.");
+        return false;
+    }
+    auto clips = m_projectData.value("clips").toArray();
+    for (int i = 0; i < clips.size(); ++i) {
+        auto clip = clips[i].toObject();
+        if (clip.value("id").toString() != id) continue;
+        if (clip.value("type").toString() != "text") {
+            setError("O clipe escolhido não é um título."); return false;
+        }
+        const int duration = clip.value("durationFrames").toInt();
+        if (fadeFrames < 0 || fadeFrames == 1 || fadeFrames > duration) {
+            setError("Fade deve ser zero ou ter entre 2 quadros e a duração do título.");
+            return false;
+        }
+        auto style = clip.value("style").toObject();
+        style.insert("fontSize", fontSize);
+        style.insert("color", color.toUpper());
+        clip.insert("text", text);
+        clip.insert("style", style);
+        if (fadeFrames == 0) clip.remove("animation");
+        else clip.insert("animation", QJsonObject{{"preset","fade-in"},{"durationFrames",fadeFrames}});
+        if (clip == clips[i].toObject()) { setError({}); return true; }
+        clips[i] = clip;
+        auto next = m_projectData;
+        next.insert("clips", clips);
+        return commitEdit(next);
+    }
+    setError("Título não encontrado."); return false;
+}
 bool ProjectController::relinkClip(const QString &id, const QString &filePath) {
     if (m_projectPath.isEmpty()) { setError("Abra um projeto primeiro."); return false; }
     const QFileInfo chosen(nativePath(filePath));
