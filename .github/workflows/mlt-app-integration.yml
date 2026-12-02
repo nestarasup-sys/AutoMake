@@ -206,6 +206,29 @@ jobs:
             throw "Formato/escala do PNG de preview inválido"
           }
           Write-Host "Preview real validado: frames 0 e 45 geraram PNGs distintos com 640x360"
+      - name: Editar título importado e comprovar alteração no render
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $copy = Join-Path $env:GITHUB_WORKSPACE "out/title-edit.json"
+          Copy-Item out/project.automake.json $copy
+          $p = Get-Content -Raw $copy | ConvertFrom-Json
+          $title = $p.clips | Where-Object { $_.type -eq "text" } | Select-Object -First 1
+          if (-not $title) { throw "Título não encontrado" }
+          $frame = $title.timelineStartFrame + [Math]::Min(20, $title.durationFrames - 1)
+          $before = Join-Path $env:GITHUB_WORKSPACE "out/title-before.png"
+          $after = Join-Path $env:GITHUB_WORKSPACE "out/title-after.png"
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $before $frame $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview anterior falhou" }
+          python tools/run_gui_program.py --timeout 30 $exe --title-smoke $copy $title.id
+          if ($LASTEXITCODE -ne 0) { throw "Edição de título falhou" }
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $after $frame $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview editado falhou" }
+          if ((Get-FileHash $before).Hash -eq (Get-FileHash $after).Hash) { throw "A edição não mudou a composição" }
       - name: Executar exportação pelo próprio AutoMake C++/Qt
         shell: pwsh
         env:
@@ -281,6 +304,9 @@ jobs:
             out/preview-frame-0.png
             out/preview-frame-20.png
             out/preview-frame-45.png
+            out/title-before.png
+            out/title-after.png
+            out/title-edit.json
           retention-days: 7
           if-no-files-found: error
 
