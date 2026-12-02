@@ -12,7 +12,15 @@ qt_add_executable(AutoMake
     src/FramePreviewAdapter.cpp src/FramePreviewAdapter.h
     src/PreviewProxyService.cpp src/PreviewProxyService.h
     src/PlaybackSmoke.cpp src/PlaybackSmoke.h
+    src/RuntimeSetup.cpp src/RuntimeSetup.h
 )
+# Runtime reference is pinned in one versioned lock shared with CI.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../deps/runtime-windows.lock.json" RUNTIME_LOCK)
+string(JSON RUNTIME_VERSION GET "${RUNTIME_LOCK}" version)
+string(JSON RUNTIME_SHA256 GET "${RUNTIME_LOCK}" sha256)
+string(JSON RUNTIME_RELEASE GET "${RUNTIME_LOCK}" sourceRelease)
+configure_file(src/RuntimeReference.h.in "${CMAKE_CURRENT_BINARY_DIR}/RuntimeReference.h" @ONLY)
+target_include_directories(AutoMake PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 qt_add_qml_module(AutoMake URI AutoMake VERSION 1.0 QML_FILES qml/Main.qml qml/TimelinePanel.qml)
 target_link_libraries(AutoMake PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
 # Qt Test is linked only in CI builds, not the distributed application.

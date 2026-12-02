@@ -85,6 +85,46 @@ ApplicationWindow {
             else window.tryEdit(false)
         }
     }
+    Dialog {
+        id: motorSetup
+        title: "Preparar motor de vídeo"
+        modal: true
+        width: Math.min(window.width - 40, 540)
+        anchors.centerIn: parent
+        closePolicy: runtimeSetup.busy ? Popup.NoAutoClose : Popup.CloseOnEscape
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                text: "Para prévia e exportação, use a distribuição oficial Shotcut " + runtimeSetup.referenceVersion + " (MLT). O AutoMake não inclui esse motor no ZIP."
+                wrapMode: Text.WordWrap; Layout.fillWidth: true; color: foreground
+            }
+            Label {
+                text: "1. Abra a página oficial e baixe o ZIP portátil Windows x64.\n2. Selecione o ZIP aqui; o AutoMake confere o SHA-256 e prepara uma cópia local sem instalar programas ou executar arquivos durante a extração."
+                wrapMode: Text.WordWrap; Layout.fillWidth: true; color: foreground
+            }
+            Button { text: "Abrir download oficial"; enabled: !runtimeSetup.busy; onClicked: Qt.openUrlExternally(runtimeSetup.releaseUrl) }
+            Button { text: "Selecionar ZIP baixado"; enabled: !runtimeSetup.busy; onClicked: runtimeArchive.open() }
+            Button { text: "Já tenho melt.exe — selecionar"; enabled: !runtimeSetup.busy; onClicked: { motorSetup.close(); meltFile.open() } }
+            BusyIndicator { running: runtimeSetup.busy; visible: running }
+            Label { text: runtimeSetup.status; wrapMode: Text.WordWrap; Layout.fillWidth: true; color: foreground }
+            Button { text: runtimeSetup.busy ? "Cancelar extração" : "Fechar"; onClicked: runtimeSetup.busy ? runtimeSetup.cancel() : motorSetup.close() }
+        }
+    }
+    FileDialog {
+        id: runtimeArchive
+        title: "Selecione o ZIP portátil oficial do Shotcut"
+        nameFilters: ["Arquivo ZIP (*.zip)"]
+        onAccepted: runtimeSetup.installArchive(selectedFile.toString())
+    }
+    Connections {
+        target: runtimeSetup
+        function onInstalled(path) {
+            if (videoEngine.setMeltPath(path)) {
+                proxyPreview.invalidate()
+                framePreview.invalidate()
+            } else { window.errorPopupMessage = videoEngine.error; errorPopup.open() }
+        }
+    }
     FileDialog {
         id: meltFile
         title: "Selecione melt.exe da sua instalação MLT/Shotcut"
@@ -264,7 +304,7 @@ ApplicationWindow {
             }
             Button { text: "Importar JSON"; onClicked: scriptFile.open() }
             Button { text: "Abrir projeto"; onClicked: openProjectFile.open() }
-            Button { text: "Configurar MLT"; enabled: !videoEngine.busy && !proxyPreview.busy && !framePreview.busy; onClicked: meltFile.open() }
+            Button { text: videoEngine.meltPath ? "Configurar MLT" : "Preparar motor"; enabled: !videoEngine.busy && !proxyPreview.busy && !framePreview.busy && !runtimeSetup.busy; onClicked: motorSetup.open() }
             Switch {
                 checked: projectController.darkTheme
                 text: checked ? "Escuro" : "Claro"

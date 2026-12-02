@@ -86,9 +86,13 @@ jobs:
           $actual = (Get-FileHash "$env:RUNNER_TEMP/shotcut.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
           $expected = "d704c12a8ce6d1fbe1a13155578ee5cf36b749a26503500cce38d8e68f900b0d"
           if ($actual -ne $expected) { throw "Checksum do MLT incorreto: $actual" }
-          Expand-Archive "$env:RUNNER_TEMP/shotcut.zip" "$env:RUNNER_TEMP/shotcut" -Force
-          $melt = Get-ChildItem "$env:RUNNER_TEMP/shotcut" -Filter melt.exe -Recurse -File | Select-Object -First 1
-          $ffprobe = Get-ChildItem "$env:RUNNER_TEMP/shotcut" -Filter ffprobe.exe -Recurse -File | Select-Object -First 1
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:QT_QUICK_BACKEND = "software"
+          $runtimeRoot = Join-Path $env:RUNNER_TEMP "automake-installed-runtime"
+          python tools/run_gui_program.py --timeout 240 "$env:GITHUB_WORKSPACE/build/Release/AutoMake.exe" --runtime-install-smoke "$env:RUNNER_TEMP/shotcut.zip" $runtimeRoot
+          if ($LASTEXITCODE -ne 0) { throw "Preparação guiada do runtime falhou" }
+          $melt = Get-ChildItem $runtimeRoot -Filter melt.exe -Recurse -File | Select-Object -First 1
+          $ffprobe = Get-ChildItem $runtimeRoot -Filter ffprobe.exe -Recurse -File | Select-Object -First 1
           if (-not $melt -or -not $ffprobe) { throw "MLT ou FFprobe não encontrado" }
           $melt.FullName | Set-Content "$env:RUNNER_TEMP/melt-path.txt"
           $ffprobe.FullName | Set-Content "$env:RUNNER_TEMP/probe-path.txt"

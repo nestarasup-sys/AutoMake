@@ -1,0 +1,7 @@
+# Preparação guiada do motor (prévia Windows)
+
+O botão Preparar motor abre o assistente. O usuário baixa o ZIP portátil oficial Windows x64 do Shotcut na página upstream (versão fixada em deps/runtime-windows.lock.json), escolhe o arquivo local e autoriza a extração. A cópia temporária deve corresponder ao SHA-256 fixado antes de invocar o tar.exe do diretório de sistema do Windows. Limite de 512 MiB no ZIP e 2 GiB livres; não executa conteúdo durante a preparação, não substitui instalações anteriores, não requer administrador, Python ou ferramentas de desenvolvimento. Mantém a distribuição intacta e seus materiais de licença em AppLocalDataLocation/runtimes. Depois da extração, o caminho de melt.exe é configurado pelo mecanismo existente.
+
+Não é instalação silenciosa, download automático, empacotamento de Shotcut nem aprovação de redistribuição. O usuário pode seguir offline com o ZIP já baixado ou selecionar melt.exe manualmente. Cópia/hash podem bloquear a UI brevemente; extração assíncrona permite cancelar. A validação do ZIP não é verificação de assinatura nem garante arquivos não modificados posteriormente. A instalação de referência não é o runtime mínimo próprio planejado para F3.
+
+O workflow integrado rejeita ZIP falso, prepara o ZIP oficial pela implementação C++ e usa o runtime extraído em todos os testes de composição/exportação. Validação da interação física e de Windows limpo permanece pendente.
