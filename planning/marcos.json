@@ -50,7 +50,9 @@
           "id": "play_audio_video",
           "title": "Play/pause e seek com áudio sincronizado dentro do Qt",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46854606796",
+          "remaining": "Som audível e sincronismo em uso real"
         },
         {
           "id": "mouse_edit_confirmed",
@@ -130,7 +132,9 @@
           "id": "backup_recovery",
           "title": "Backup e recuperação de projeto verificáveis",
           "done": false,
-          "evidence": null
+          "evidence": null,
+          "partialEvidence": "https://github.com/nestarasup-sys/AutoMake/actions/runs/46858052637",
+          "remaining": "Integração atualizada e teste manual de recuperação"
         },
         {
           "id": "beta_release",
