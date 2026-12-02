@@ -203,6 +203,52 @@ int main(int argc, char **argv) {
         }
         return 76;
     }
+    const int edgeCli = args.indexOf("--trim-start-smoke");
+    if (edgeCli != -1) {
+        if (args.size() != edgeCli + 3) return 137;
+        ProjectController editor;
+        if (!editor.openProject(args.at(edgeCli+1))) return 138;
+        const QString id = args.at(edgeCli+2);
+        const auto before = editor.clips();
+        QVariantMap original;
+        for (const auto &v : before) if (v.toMap().value("id").toString() == id) original = v.toMap();
+        if (original.isEmpty() || editor.trimClipStart(id, -1) || editor.clips() != before) return 139;
+        if (!editor.trimClipStart(id, 5)) return 140;
+        const auto after = editor.clips();
+        QVariantMap expected = original;
+        expected["timelineStartFrame"] = original.value("timelineStartFrame").toInt()+5;
+        expected["durationFrames"] = original.value("durationFrames").toInt()-5;
+        expected["sourceInFrame"] = 5;
+        bool matched = false;
+        for (const auto &v : after) if (v.toMap() == expected) matched = true;
+        if (!matched || !editor.undoEdit() || editor.clips() != before
+            || !editor.redoEdit() || editor.clips() != after) return 141;
+        ProjectController reopened;
+        if (!reopened.openProject(args.at(edgeCli+1)) || reopened.clips() != after) return 142;
+        qInfo() << "Corte inicial preservou fim e deslocou origem em 5 quadros.";
+        return 0;
+    }
+    const int invariantsCli = args.indexOf("--edit-invariants-smoke");
+    if (invariantsCli != -1) {
+        if (args.size() != invariantsCli + 2) return 143;
+        ProjectController editor;
+        if (!editor.openProject(args.at(invariantsCli+1))) return 144;
+        const auto before = editor.clips();
+        const auto warnings = editor.warnings();
+        if (warnings.size() != 3 || !editor.deleteClip("fish") || editor.warnings().size() != 2
+            || !editor.undoEdit() || editor.clips() != before || editor.warnings() != warnings
+            || !editor.redoEdit()) return 145;
+        if (!editor.trimClip("caption", -129)) return 146;
+        bool valid = false;
+        for (const auto &v : editor.clips()) {
+            const auto clip = v.toMap();
+            if (clip.value("id").toString() == "caption")
+                valid = clip.value("durationFrames").toInt() == 1 && !clip.contains("animation");
+        }
+        if (!valid) return 147;
+        qInfo() << "Avisos de clipes excluídos e fade de título aparado permanecem consistentes.";
+        return 0;
+    }
     const int recoveryCli = args.indexOf("--recovery-smoke");
     if (recoveryCli != -1) {
         if (args.size() != recoveryCli + 4) return 101;

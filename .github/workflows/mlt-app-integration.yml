@@ -170,6 +170,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Export após relink falhou" }
           python tools/verify_documentary_export.py --ffprobe $probe --video $output --expected "$root/demo/expected.json" --report "$root/relink-report.json"
           if ($LASTEXITCODE -ne 0) { throw "MP4 reconectado não corresponde ao perfil" }
+      - name: Testar corte inicial e invariantes de edição
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build/Release/AutoMake.exe"
+          $melt = (Get-Content "$env:RUNNER_TEMP/melt-path.txt" -Raw).Trim()
+          $copy = Join-Path $env:GITHUB_WORKSPACE "out/trim-start.json"
+          Copy-Item out/project.automake.json $copy
+          $before = Join-Path $env:GITHUB_WORKSPACE "out/trim-start-before.png"
+          $after = Join-Path $env:GITHUB_WORKSPACE "out/trim-start-after.png"
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $before 50 $melt
+          if ($LASTEXITCODE -ne 0) { throw "Preview anterior falhou" }
+          python tools/run_gui_program.py --timeout 30 $exe --trim-start-smoke $copy overlay
+          if ($LASTEXITCODE -ne 0) { throw "Corte inicial falhou" }
+          python tools/run_gui_program.py --timeout 90 $exe --preview-frame $copy $after 50 $melt
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $before).Hash -ne (Get-FileHash $after).Hash) { throw "Composição remanescente mudou" }
+          $inv = Join-Path $env:GITHUB_WORKSPACE "out/documentario/edit-invariants.json"
+          Copy-Item out/documentario/project.automake.json $inv
+          python tools/run_gui_program.py --timeout 30 $exe --edit-invariants-smoke $inv
+          if ($LASTEXITCODE -ne 0) { throw "Invariantes de edição falharam" }
       - name: Dividir clipe e exportar a composição dividida
         shell: pwsh
         env:
