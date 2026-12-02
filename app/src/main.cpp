@@ -17,6 +17,19 @@ int main(int argc, char **argv) {
     // Modo de integração CI: conversão projeto JSON -> XML MLT -> export MP4 real.
     // Sem janela QML, sem shell e com timeout; pode ser usado com projetos locais.
     const auto args = app.arguments();
+    const int importCli = args.indexOf("--import-smoke");
+    if (importCli != -1) {
+        if (args.size() != importCli + 4) return 41;
+        ProjectController importer;
+        if (!importer.importScript(args.at(importCli + 1), args.at(importCli + 2),
+                                   args.at(importCli + 3))) {
+            qCritical() << "Falha na importação:" << importer.error();
+            return 42;
+        }
+        qInfo() << "Importado:" << importer.title() << "clipes:"
+                << importer.clips().size() << "avisos:" << importer.warnings().size();
+        return 0;
+    }
     const int editCli = args.indexOf("--edit-smoke");
     if (editCli != -1) {
         if (args.size() != editCli + 4) return 11;
