@@ -82,6 +82,18 @@ def load_script(path):
                 expected = "model3d" if e["type"] == "scene3d" else e["type"]
                 if asset_kinds[e["assetId"]] != expected:
                     raise ImportErrorAutoMake("Tipo de mídia incompatível com elemento")
+    narration = data.get("narration")
+    if narration is not None:
+        if not isinstance(narration, dict):
+            raise ImportErrorAutoMake("narration deve ser um objeto")
+        if narration.get("mode") == "import":
+            aid = narration.get("assetId")
+            if aid not in asset_kinds or asset_kinds[aid] != "audio":
+                raise ImportErrorAutoMake("narration.assetId deve apontar para mídia de áudio")
+            offset = required_int(narration.get("offsetFrames", 0), "narration.offsetFrames")
+            final_frame = max(s["startFrame"] + s["durationFrames"] for s in data["scenes"])
+            if offset >= final_frame:
+                raise ImportErrorAutoMake("Narração começa depois do fim do vídeo")
     return data
 
 def resolve_assets(assets, folders):
@@ -115,10 +127,37 @@ def make_project(script, folders):
             clips.append(clip)
             if state == "missing":
                 warnings.append(f"Mídia ausente: {asset['fileName']} (clip {e['id']})")
+    narration = script.get("narration") or {}
+    if narration.get("mode") == "import":
+        aid = narration["assetId"]
+        # Não duplicar uma trilha já criada explicitamente pela IA.
+        if not any(e["type"] == "audio" and e.get("assetId") == aid for e in clips):
+            asset = assets[aid]
+            existing_tracks = {e["track"] for e in clips}
+            track = max(existing_tracks, default=-1) + 1
+            if track > 1000:
+                track = next((i for i in range(1001) if i not in existing_tracks), None)
+            if track is None:
+                raise ImportErrorAutoMake("Sem faixa livre para a narração")
+            existing_ids = {e["id"] for e in clips}
+            id_name = "__narration__"
+            while id_name in existing_ids:
+                id_name += "_"
+            offset = narration.get("offsetFrames", 0)
+            last_frame = max(s["startFrame"] + s["durationFrames"] for s in script["scenes"])
+            missing = asset["status"] == "missing"
+            clips.append({"id": id_name, "sceneId": "__narration__",
+                          "type": "audio", "assetId": aid, "track": track,
+                          "startFrame": offset, "timelineStartFrame": offset,
+                          "durationFrames": last_frame - offset,
+                          "status": "missing" if missing else "ready",
+                          "resolvedPath": asset["resolvedPath"]})
+            if missing:
+                warnings.append(f"Narração ausente: {asset['fileName']} (clip {id_name})")
     return {"projectVersion": "0.1.0", "sourceSchemaVersion": script["schemaVersion"],
             "title": script["project"]["title"], "video": {k:script["project"][k] for k in ("width", "height", "fps")},
             "assets": list(assets.values()), "clips": sorted(clips, key=lambda x:(x["timelineStartFrame"],x["track"])),
-            "warnings": warnings, "editable": True}
+            "warnings": warnings, "narration": script.get("narration"), "editable": True}
 
 def write_project(script_file, output_dir, media_dirs):
     data = load_script(script_file)
