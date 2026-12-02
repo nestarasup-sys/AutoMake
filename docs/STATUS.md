@@ -8,7 +8,11 @@
 
 Arquivos: `app/src/MltProjectWriter.cpp/.h`, `app/src/VideoEngineAdapter.cpp/.h`, `tools/create_mlt_integration_project.py`, workflow `.github/workflows/mlt-app-integration.yml`, guia [EXPORTACAO-MLT-APP.md](EXPORTACAO-MLT-APP.md). O usuário precisa apontar o `melt.exe` local de distribuição confiável. **O programa ainda não tem preview contínuo, transições avançadas, textos/gráficos renderizados ou 3D**. Export inicial trabalha com vídeo, imagem e áudio.
 
-**Edição básica recém-adicionada, ainda em nova verificação CI:** `ProjectController` agora contém `shiftClip`, `trimClip`, `deleteClip`, `undoEdit` e `redoEdit`, persistindo projeto em `QSaveFile`. A interface QML tem botões para mover/aparar em 1 segundo, excluir, desfazer/refazer. A workflow Windows foi ampliada com `--edit-smoke` para verificar edição, undo, redo e reabertura antes de exportar. **Não declarar esta segunda parte aprovada até verificar o workflow atualizado.** Ainda não existe drag/drop real.
+**Edição básica implementada e validada no CI Windows:** `ProjectController` agora contém `shiftClip`, `trimClip`, `deleteClip`, `undoEdit` e `redoEdit`, persistindo projeto em `QSaveFile`. A interface QML tem botões para mover/aparar em 1 segundo, excluir, desfazer/refazer. A workflow Windows foi ampliada com `--edit-smoke` para verificar edição, undo, redo e reabertura antes de exportar. **Teste aprovado no workflow 46837310603**, com edição do quadro 30 para 25, undo, redo, reabertura e renderização posterior. Ainda não existe drag/drop real.
+
+**EDIÇÃO BÁSICA CONFIRMADA EM CI WINDOWS:** [execução 46837310603](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837310603) passou. `AutoMake.exe --edit-smoke` moveu o clipe "overlay" de frame 30 para 25, desfez, refez, reabriu o projeto e comprovou o valor persistido; na mesma execução, `--render-project` exportou MP4 com **90 quadros, 3,008 segundos e vídeo+áudio**. Também passou o smoke de UI e empacotamento da [execução Qt 46837305710](https://github.com/nestarasup-sys/AutoMake/actions/runs/46837305710).
+
+A edição QML possui mover início ±1s, aparar fim ±1s, excluir, desfazer e refazer com salvamento atômico `QSaveFile`. Ainda faltam drag-and-drop, transições, preview e render de textos/gráficos/3D. **36 testes Python passaram** em Windows/Linux no [CI 46836799622](https://github.com/nestarasup-sys/AutoMake/actions/runs/46836799622).
 
 ## Repositório e sucessão
 
@@ -29,7 +33,7 @@ Arquivos: `app/src/MltProjectWriter.cpp/.h`, `app/src/VideoEngineAdapter.cpp/.h`
 
 | Validação | Resultado confirmado | Evidência |
 | --- | --- | --- |
-| Testes Python do importador, relink e catálogo | **30 testes aprovados** na suíte, Python 3.11/3.13 em Windows/Linux | [Workflow Python](https://github.com/nestarasup-sys/AutoMake/actions) |
+| Testes Python do importador, relink e catálogo | **36 testes aprovados** na suíte, Python 3.11/3.13 em Windows/Linux | [Workflow Python](https://github.com/nestarasup-sys/AutoMake/actions) |
 | Compilação C++20/Qt6/MSVC Windows | Sucesso; smoke de inicialização QML e pacote portátil | [Execução 46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) |
 | Checkout MLT e libopenshot (prova inicial) | Sucesso | [Execução 46832724386](https://github.com/nestarasup-sys/AutoMake/actions/runs/46832724386) |
 | Baixar **21 fontes** por SHA e empacotar em quatro grupos | **Sucesso**, todos os grupos com artefatos ZIP temporários | [Execução 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139) |
@@ -44,7 +48,7 @@ O MLT usado nessas provas veio do **runtime Shotcut v26.11.15** (pacote Windows 
 
 - Player/preview contínuo dentro do AutoMake e integração nativa por linkagem MLT/libopenshot. **Exportação MP4 inicial pelo adaptador de processo externo já funciona**; efeitos e funções completas pendentes.
 - Composição de 2 ou mais faixas e narração sincronizada **no AutoMake**. Prova externa MLT de três faixas e áudio já passou, mas ainda não está integrada ao aplicativo.
-- Timeline interativa drag-and-drop, corte, trim, undo/redo, autosave e recuperação.
+- Timeline visual drag-and-drop, cortes avançados, autosave periódico e recuperação. Mover/aparar por botões e undo/redo com salvamento já estão implementados.
 - SQLite, thumbnails, indexação inteligente, cache de proxies e relink por UI.
 - Animações completas 2D/3D, presets, TTS local, legendas automáticas e reconhecimento de fala integrado.
 - Aceleração AMD verificada no PC do usuário, render 4K, distribuição final/instalador.
