@@ -2,6 +2,16 @@
 
 **Objetivo deste arquivo:** permitir que outro chat/agente retome o desenvolvimento imediatamente, sem depender do histórico da conversa. É a fonte de continuidade; consulte também o código e o CI, que têm precedência sobre afirmações históricas. **Atualizado em 02/12/2026.**
 
+## ESTADO VERIFICADO MAIS RECENTE — RODADA DE 02/12/2026
+
+**TODOS OS QUATRO PACOTES DE FONTE DERAM CERTO:** [GitHub Actions — execução 46834017139](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834017139) concluiu com sucesso o checkout/verificação SHA de **21 bibliotecas**, empacotadas como `AutoMake-deps-core` (~55 MB), `AutoMake-deps-media` (~6 MB), `AutoMake-deps-graphics` (~344 MB) e `AutoMake-deps-ai` (~84 MB). Os ZIPs temporários expiram em **09/12/2026**. O Blender é o 22º item no catálogo e permanece intencionalmente fora dos downloads automáticos (código imenso; ferramenta 3D externa).
+
+**PRIMEIRO RENDER MLT FUNCIONOU:** [GitHub Actions — execução 46834362739](https://github.com/nestarasup-sys/AutoMake/actions/runs/46834362739) concluiu com sucesso, verificou SHA-256 do Shotcut portátil oficial Windows v26.11.15, encontrou `melt.exe` e gerou `AutoMake-MLT-primeiro-MP4` (cor sólida, sem áudio). **Isso é um teste de motor externo, não a implementação de player/export dentro do AutoMake.** Artefato temporário.
+
+**SUCESSÃO E GOVERNANÇA CRIADAS:** `AGENTS.md`, este arquivo e [docs/DEPENDENCIAS-E-REUSO.md](../docs/DEPENDENCIAS-E-REUSO.md), além do gerenciador `tools/manage_dependencies.py`, testes de catálogo, workflow de download em quatro grupos e smoke de render MLT Windows.
+
+**PRÓXIMA TAREFA CONCRETA:** prova MLT com dois vídeos + áudio, sincronismo e tempo em frames; depois `VideoEngineAdapter` para integrar MLT ao aplicativo Qt e começar timeline real. A licença de cada componente deve ser auditada antes de redistribuição. **Não declarar as 21 bibliotecas integradas; somente as fontes foram baixadas e verificadas.**
+
 ## PROMPT PARA O PRÓXIMO CHAT (COPIAR E COLAR)
 
 > Você é o principal programador do projeto **AutoMake**, no repositório público `https://github.com/nestarasup-sys/AutoMake`. O proprietário autorizou trabalhar diretamente no repositório, implementar funcionalidades e reaproveitar bibliotecas gratuitas/open source com responsabilidade técnica.
@@ -61,7 +71,7 @@
 - Script histórico para quatro componentes: `scripts/obter-componentes.ps1`. Não remover sem migrar documentação/workflow.
 - Licenças **GPL**, `NOASSERTION` e vozes/modelos têm risco de distribuição/ligação. **Baixar fontes não equivale a adicionar ao binário.** Evitar instalar e compilar 22 dependências automaticamente em toda build.
 - **Blender** é grande e deve ser instalado como aplicação separada; não clonar todo o projeto para CI normal. **Não executar scripts arbitrários do JSON do usuário nem de fontes não auditadas.**
-- O CI de downloads gera pacotes temporários de código-fonte por grupo (quando estiver configurado e aprovado). Verificar resultados reais, não assumir sucesso antes da execução.
+- O CI de downloads gerou com sucesso quatro pacotes temporários no run 46834017139. Verificar se ainda não expiraram em futuras sessões.
 
 ## PRÓXIMOS TRABALHOS EM ORDEM
 
