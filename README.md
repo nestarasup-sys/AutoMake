@@ -2,7 +2,18 @@
 
 Editor de vídeo automatizado por instruções JSON, com projeto editável e foco inicial em **Windows 11 / AMD Ryzen + Radeon**.
 
-> **Status atual: protótipo em desenvolvimento.** A UI Qt/C++ já compila, e **exportação MP4 experimental pelo próprio AutoMake.exe foi comprovada no CI Windows** com áudio e vídeo. A pré-visualização contínua, textos animados, 3D e drag/drop da timeline ainda não existem.
+> **Status atual: protótipo em desenvolvimento.** A UI Qt/C++ já compila, e **exportação MP4 experimental pelo próprio AutoMake.exe foi comprovada no CI Windows** com áudio e vídeo. Agora há preview por quadro, título básico no MLT e arrasto horizontal implementado na timeline. Reprodução contínua, animações avançadas e 3D ainda faltam; o arrasto requer teste manual.
+
+## Situação verificada em 02/12/2026 — auditoria e integração de documentários
+
+- Auditoria de **47 arquivos anteriores** com inventário de riscos e prioridades: [relatório integral](docs/AUDITORIA-INTEGRAL-2026-12-02.md). O repositório já cresceu após a auditoria.
+- **Preview por quadro MLT + timeline gráfica:** `FramePreviewAdapter` solicita PNGs de uma composição real, `TimelinePanel.qml` mostra faixas, cursor, zoom e arrasto horizontal de clipes com `shiftClip`. O [CI Windows 46839275588](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839275588) comprovou quadros 0 e 45 diferentes, ambos 640×360, e export MP4. A compilação/smoke da interface passou no [CI 46839237898](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839237898). **Arrastar com mouse ainda requer validação manual. Não há playback contínuo com áudio.**
+- **Texto no vídeo:** o produtor `qtext` do MLT agora traduz `type:"text"` com cor, fonte e propriedade de animação `fade-in`. O [CI 46839867684](https://github.com/nestarasup-sys/AutoMake/actions/runs/46839867684) verificou PNG com título no quadro 20 e MP4 final com vídeo/áudio. A fluidez do fade-in não foi medida visualmente.
+- **Narração importada:** Python e C++ criam automaticamente clipe de áudio a partir de `narration.assetId`, sem duplicar voz explícita. O [CI 46840469465](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840469465) importou o exemplo Peixes desaparecidos pelo aplicativo C++, conferiu 4 clipes/3 avisos e exportou o roteiro com placeholders.
+- **Schema:** uso opcional de `jsonschema==4.26.0` MIT só no CI; [47 testes Python aprovados](https://github.com/nestarasup-sys/AutoMake/actions/runs/46840707890), Python 3.11/3.13, Windows/Linux. A aplicação continua offline e o importador não precisa dessa biblioteca para funcionar.
+- **Ainda falta:** tocar vídeo/áudio em tempo real dentro do editor; acabamento do arraste e trim por alças, transições, gráficos/shape, câmera 3D, TTS local, aceleração AMD real, auditoria de licenças e instalador distribuível.
+
+**Próximos passos reais:** desenvolver playback/seek eficiente sem iniciar novo processo MLT a cada quadro; validar drag com mouse num PC Windows; criar shapes/gráficos animados e posicionamento de texto; melhorar sincronismo da narração e editor de legendas; endurecer schema e validação C++/Python.
 
 ## Objetivo
 
