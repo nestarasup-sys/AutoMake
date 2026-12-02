@@ -12,6 +12,8 @@ class ProjectController final : public QObject {
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY projectChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY projectChanged)
     Q_PROPERTY(int frameStep READ frameStep NOTIFY projectChanged)
+    Q_PROPERTY(int totalFrames READ totalFrames NOTIFY projectChanged)
+    Q_PROPERTY(int laneCount READ laneCount NOTIFY projectChanged)
     Q_PROPERTY(QVariantList clips READ clips NOTIFY projectChanged)
     Q_PROPERTY(QStringList warnings READ warnings NOTIFY projectChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -23,6 +25,8 @@ public:
     bool canUndo() const { return !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }
     int frameStep() const;
+    int totalFrames() const;
+    int laneCount() const;
     QVariantList clips() const { return m_clips; }
     QStringList warnings() const { return m_warnings; }
     QString error() const { return m_error; }
