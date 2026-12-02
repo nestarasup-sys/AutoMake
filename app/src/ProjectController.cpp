@@ -196,6 +196,23 @@ bool ProjectController::importScript(const QString &scriptPath, const QString &m
 }
 
 
+int ProjectController::totalFrames() const {
+    int total = 0;
+    for (const auto &item : m_clips) {
+        const auto clip = item.toMap();
+        const int start = clip.value("timelineStartFrame").toInt();
+        const int duration = clip.value("durationFrames").toInt();
+        if (start >= 0 && duration > 0 && start <= 5000000 - duration)
+            total = std::max(total, start + duration);
+    }
+    return total;
+}
+int ProjectController::laneCount() const {
+    int maxTrack = -1;
+    for (const auto &item : m_clips)
+        maxTrack = std::max(maxTrack, item.toMap().value("track").toInt());
+    return std::max(3, std::min(256, maxTrack + 1));
+}
 int ProjectController::frameStep() const {
     const QJsonObject fps = m_projectData.value("video").toObject().value("fps").toObject();
     const int num = fps.value("num").toInt(30);
