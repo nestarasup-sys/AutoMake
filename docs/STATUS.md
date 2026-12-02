@@ -30,3 +30,7 @@ A ferramenta de linha de comando `tools/automake_relink.py` foi adicionada. Proc
 ## Compilação Qt no GitHub
 
 A compilação básica C++20/Qt6/MSVC no Windows 2022 foi concluída com sucesso no GitHub Actions (execução 46830845933). Isso comprova build, **não** abertura da janela nem renderização de vídeo. Adicionado workflow com teste automático de inicialização e pacote portátil com windeployqt (resultado pendente). Documento de instalação: docs/BUILD_WINDOWS.md. O motor libopenshot/MLT continua não integrado.
+
+## Validação Windows adicional confirmada
+
+O workflow [Qt Windows — execução 46831249087](https://github.com/nestarasup-sys/AutoMake/actions/runs/46831249087) concluiu com sucesso: compilação MSVC 2022, teste automatizado da inicialização QML (headless) e empacotamento por windeployqt. O GitHub disponibiliza o artefato `AutoMake-Windows-prototipo` até 16/12/2026. Isso **não** valida execução na máquina AMD do usuário, player, exportação ou timeline arrastável. Estado: protótipo de interface compilável e empacotado.
