@@ -32,6 +32,8 @@ RuntimeSetup::RuntimeSetup(QObject *parent, const QString &root)
     : QObject(parent),
       m_root(root.isEmpty() ? QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("runtimes") : root) {
     m_status = "Selecione o ZIP oficial da versão " + referenceVersion() + ".";
+    m_copyTimer.setInterval(0);
+    connect(&m_copyTimer, &QTimer::timeout, this, &RuntimeSetup::copyChunk);
     m_process.setProcessChannelMode(QProcess::MergedChannels);
     connect(&m_process, &QProcess::readyRead, this, [this]() { m_process.readAll(); });
     connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
@@ -40,6 +42,7 @@ RuntimeSetup::RuntimeSetup(QObject *parent, const QString &root)
     connect(&m_process, &QProcess::finished, this, &RuntimeSetup::finish);
 }
 RuntimeSetup::~RuntimeSetup() {
+    closeCopy();
     m_process.disconnect(this);
     if (m_process.state() != QProcess::NotRunning) {
         m_process.kill();
@@ -48,7 +51,13 @@ RuntimeSetup::~RuntimeSetup() {
 }
 QString RuntimeSetup::releaseUrl() const { return QString::fromLatin1(AUTOMAKE_RUNTIME_RELEASE); }
 QString RuntimeSetup::referenceVersion() const { return QString::fromLatin1(AUTOMAKE_RUNTIME_VERSION); }
+void RuntimeSetup::closeCopy() {
+    m_copyTimer.stop();
+    m_source.close();
+    m_privateZip.close();
+}
 bool RuntimeSetup::fail(const QString &error) {
+    closeCopy();
     m_busy = false;
     m_stage.reset();
     m_status = error;
@@ -73,38 +82,55 @@ bool RuntimeSetup::installArchive(const QString &input) {
     m_busy = true; m_cancelled = false;
     m_status = "Conferindo SHA-256 do ZIP oficial...";
     emit changed();
-    // Copy and hash the exact bytes that will be extracted. No user ZIP is
-    // passed to tar until its bytes match the pinned upstream archive.
-    QFile source(path), privateZip(m_stage->filePath("reference.zip"));
-    if (!source.open(QIODevice::ReadOnly) || !privateZip.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+    // Work in bounded 1 MiB chunks, yielding between them so cancel and
+    // repaint events can be processed. No unverified ZIP reaches tar.
+    m_source.setFileName(path);
+    m_privateZip.setFileName(m_stage->filePath("reference.zip"));
+    if (!m_source.open(QIODevice::ReadOnly) || !m_privateZip.open(QIODevice::WriteOnly | QIODevice::NewOnly))
         return fail("Não foi possível ler/copiar o ZIP.");
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    qint64 total = 0;
-    while (!source.atEnd()) {
-        const auto bytes = source.read(1024*1024);
-        if (bytes.isEmpty() || (total += bytes.size()) > MaxArchive || privateZip.write(bytes) != bytes.size()) {
-            source.close(); privateZip.close(); return fail("Erro ao copiar o ZIP.");
+    m_hash.reset();
+    m_total = 0;
+    m_expectedBytes = info.size();
+    m_lastPercent = -1;
+    m_tar = tar;
+    m_copyTimer.start();
+    return true;
+}
+void RuntimeSetup::copyChunk() {
+    if (!m_busy || m_cancelled) { fail("Preparação cancelada."); return; }
+    if (!m_source.atEnd()) {
+        const auto bytes = m_source.read(1024*1024);
+        if (bytes.isEmpty() || (m_total += bytes.size()) > MaxArchive || m_privateZip.write(bytes) != bytes.size()) {
+            fail("Erro ao copiar o ZIP."); return;
         }
-        hash.addData(bytes);
+        m_hash.addData(bytes);
+        const int percent = int(qMin<qint64>(100, 100*m_total/qMax<qint64>(1,m_expectedBytes)));
+        if (percent != m_lastPercent) {
+            m_lastPercent = percent;
+            m_status = QString("Conferindo SHA-256 do ZIP oficial: %1%").arg(percent);
+            emit changed();
+        }
+        return;
     }
-    source.close();
-    if (!privateZip.flush()) { privateZip.close(); return fail("Erro ao gravar a cópia temporária."); }
-    privateZip.close();
-    if (hash.result().toHex() != QByteArray(AUTOMAKE_RUNTIME_SHA256))
-        return fail("SHA-256 diferente do ZIP oficial fixado. Nenhum arquivo foi extraído.");
+    if (!m_privateZip.flush()) { fail("Erro ao gravar a cópia temporária."); return; }
+    const auto zipPath = m_privateZip.fileName();
+    closeCopy();
+    if (m_total != m_expectedBytes || m_hash.result().toHex() != QByteArray(AUTOMAKE_RUNTIME_SHA256)) {
+        fail("SHA-256 diferente do ZIP oficial fixado. Nenhum arquivo foi extraído."); return;
+    }
     m_unpack = m_stage->filePath("unpacked");
-    if (!QDir().mkpath(m_unpack)) return fail("Não foi possível preparar a extração.");
+    if (!QDir().mkpath(m_unpack)) { fail("Não foi possível preparar a extração."); return; }
     m_status = "Extraindo a distribuição oficial intacta, sem executar o motor...";
     emit changed();
-    m_process.setProgram(tar);
-    m_process.setArguments({"-xf", privateZip.fileName(), "-C", m_unpack});
+    m_process.setProgram(m_tar);
+    m_process.setArguments({"-xf", zipPath, "-C", m_unpack});
     m_process.setWorkingDirectory(m_stage->path());
     m_process.start();
-    return true;
 }
 void RuntimeSetup::cancel() {
     if (!m_busy) return;
     m_cancelled = true;
+    if (m_copyTimer.isActive()) { fail("Preparação cancelada."); return; }
     m_process.kill();
 }
 void RuntimeSetup::finish(int code, QProcess::ExitStatus status) {

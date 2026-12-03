@@ -46,15 +46,29 @@ int main(int argc, char **argv) {
         if (!fake.open(QIODevice::WriteOnly) || fake.write("invalid", 7) != 7) return 163;
         fake.close();
         RuntimeSetup installer(nullptr, args.at(setupCli+2));
-        if (installer.installArchive(fake.fileName()) || installer.busy() || !installer.status().contains("SHA-256")) return 164;
+        int stage = 0;
         QObject::connect(&installer, &RuntimeSetup::installed, &app, [&](const QString &path) {
             qInfo() << "Runtime oficial preparado:" << path;
-            app.exit(validatedMltRuntimePath(path).isEmpty() ? 165 : 0);
+            app.exit(stage == 2 && !installer.busy() && !validatedMltRuntimePath(path).isEmpty() ? 0 : 165);
         });
         QObject::connect(&installer, &RuntimeSetup::failed, &app, [&](const QString &error) {
-            qCritical() << error; app.exit(166);
+            if (installer.busy()) { app.exit(166); return; }
+            if (stage == 0 && error.contains("SHA-256")) {
+                qInfo() << "ZIP falso rejeitado antes da extração.";
+                stage = 1;
+                QTimer::singleShot(0, &app, [&]() {
+                    if (!installer.installArchive(args.at(setupCli+1))) { app.exit(167); return; }
+                    QTimer::singleShot(0, &app, [&]() { installer.cancel(); });
+                });
+            } else if (stage == 1 && error.contains("cancelada")) {
+                qInfo() << "Cópia do ZIP cancelável durante verificação.";
+                stage = 2;
+                QTimer::singleShot(0, &app, [&]() {
+                    if (!installer.installArchive(args.at(setupCli+1))) app.exit(167);
+                });
+            } else { qCritical() << error; app.exit(166); }
         });
-        if (!installer.installArchive(args.at(setupCli+1))) return 167;
+        if (!installer.installArchive(fake.fileName()) || !installer.busy()) return 164;
         QTimer::singleShot(180000, &app, [&]() { installer.cancel(); app.exit(168); });
         return app.exec();
     }
